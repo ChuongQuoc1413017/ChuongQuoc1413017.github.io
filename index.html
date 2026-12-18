@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quoc Chuong Nguyen · Quantum algorithms and network science</title>
+<meta name="description" content="Quoc Chuong Nguyen is a researcher in quantum algorithms, quantum machine learning and network science at Duy Tan University, and the developer of Qsun and HyperRD.">
+<meta name="theme-color" content="#08191f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Quoc Chuong Nguyen">
+<meta property="og:description" content="Quantum algorithms, quantum machine learning and network science.">
+<link rel="canonical" href="https://chuongquoc1413017.github.io/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Person","name":"Quoc Chuong Nguyen","jobTitle":"Assistant Researcher","affiliation":{"@type":"Organization","name":"Institute of Fundamental and Applied Sciences, Duy Tan University"},"url":"https://chuongquoc1413017.github.io/","sameAs":["https://orcid.org/0000-0002-3260-9967","https://scholar.google.com/citations?user=embX1-gAAAAJ&hl=en","https://github.com/ChuongQuoc1413017","https://www.linkedin.com/in/quoc-chuong-nguyen-709770168/"]}
+</script>
+</head>
+<body>
+<a class="skip" href="#about">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap bar__in">
+    <a class="mark" href="#top" aria-label="Quoc Chuong Nguyen, back to top">Q.C.N.</a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav id="nav" aria-label="Sections">
+      <a href="#about">About</a>
+      <a href="#path">Path</a>
+      <a href="#publications">Publications</a>
+      <a href="#software">Software</a>
+      <a href="#talks">Talks</a>
+      <a href="#teaching">Teaching</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero wrap" id="top">
+  <div class="hero__text">
+    <p class="role">Researcher in quantum algorithms and network science</p>
+    <h1>Quoc Chuong <span>Nguyen</span></h1>
+    <p class="lede">I study quantum algorithms for problems on networks: whether they are correct, what they cost, and when they can be trained.</p>
+    <p class="actions">
+      <a class="btn btn--main" href="#publications">Read my papers</a>
+      <a class="btn" href="#contact">Get in touch</a>
+    </p>
+  </div>
+
+  <figure class="qaoa" id="qaoa">
+    <canvas id="graph" role="img" aria-label="A random graph whose edges glow brighter the more likely the quantum algorithm is to cut them"></canvas>
+    <figcaption class="panel">
+      <p class="panel__note" id="note">A depth-1 quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone.</p>
+      <dl class="stats">
+        <div><dt>Nodes</dt><dd id="s-n">–</dd></div>
+        <div><dt>Edges</dt><dd id="s-m">–</dd></div>
+        <div><dt>Expected cut</dt><dd id="s-c">–</dd></div>
+        <div><dt>Share cut</dt><dd id="s-r">–</dd></div>
+      </dl>
+      <div class="sliders">
+        <label>Cost angle γ <output id="o-g"></output><input id="i-g" type="range" min="0" max="1.57" step="0.01" value="0.2"></label>
+        <label>Mixer angle β <output id="o-b"></output><input id="i-b" type="range" min="0" max="0.78" step="0.01" value="0.2"></label>
+      </div>
+      <p class="panel__actions">
+        <button class="btn btn--s" id="b-best" type="button">Find best angles</button>
+        <button class="btn btn--s" id="b-new" type="button">New graph</button>
+        <button class="btn btn--s" id="b-pause" type="button">Pause motion</button>
+      </p>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="sec" id="about"><div class="wrap sec__in">
+  <h2>About</h2>
+  <div class="body">
+    <p class="big">I’m an assistant researcher at the <a href="https://ifas.duytan.edu.vn/">Institute of Fundamental and Applied Sciences</a>, Duy Tan University, and an affiliated member of <a href="https://quantumlab.vn/">QuantumLab</a> at the Ho Chi Minh City Institute of Physics.</p>
+    <p>I work on quantum algorithms, property testing and network science. I combine mathematical analysis with experiments to understand how quantum algorithms scale and train, and how many samples and how much computation they need, particularly for problems with a network structure.</p>
+    <p>I also build open-source research software, including the quantum virtual machine <a href="#software">Qsun</a> and the hypergraph library <a href="#software">HyperRD</a>. Before this I studied applied mathematics at the University at Buffalo and theoretical physics at the University of Science in Ho Chi Minh City.</p>
+    <h3>Research interests</h3>
+    <ul class="cards">
+      <li><h4>Quantum algorithms</h4><p>Variational and IQP circuits, QAOA, and how circuit connectivity shapes trainability.</p></li>
+      <li><h4>Property testing</h4><p>Characterising quantum states, processes and combinatorial structures.</p></li>
+      <li><h4>Quantum machine learning</h4><p>Quantum kernels, trainable feature maps, and choosing a data encoding automatically.</p></li>
+      <li><h4>Network science</h4><p>Dynamics on hypergraphs, higher-order interactions and network sampling.</p></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="sec" id="path"><div class="wrap sec__in">
+  <h2>Path</h2>
+  <ol class="body path">
+    <li class="now"><p class="when">Jul 2025 – now</p><div>
+      <h3>Assistant Researcher, Duy Tan University</h3>
+      <p class="sub">Institute of Fundamental and Applied Sciences</p>
+      <p>Quantum encoding frameworks for many-body systems, benchmarks for comparing encoding strategies, and GPU-accelerated simulation.</p></div></li>
+    <li class="now"><p class="when">Sep 2021 – now</p><div>
+      <h3>Affiliated Member, QuantumLab</h3>
+      <p class="sub">Ho Chi Minh City Institute of Physics</p>
+      <p>Quantum machine learning, with applications in chemistry and quantum metrology, and the development of Qmes.</p></div></li>
+    <li><p class="when">Aug 2023 – Jun 2025</p><div>
+      <h3>MA in Mathematics, University at Buffalo, SUNY</h3>
+      <p class="sub">Applied Mathematics, high distinction</p>
+      <p>Degree GPA 3.967/4.0, supported by fellowships and a teaching assistantship.</p></div></li>
+    <li><p class="when">Nov 2019 – Apr 2023</p><div>
+      <h3>Research Assistant to Dr. Hung Q. Nguyen</h3>
+      <p>Developed Qsun, an open-source state-vector quantum emulator, and applied variational quantum algorithms to problems in physics.</p></div></li>
+    <li><p class="when">Dec 2014 – Nov 2018</p><div>
+      <h3>BSc in Physics, University of Science, VNU-HCM</h3>
+      <p class="sub">Theoretical Physics, top 2% of over 300 students</p>
+      <p>Graduation seminar on simulating quantum many-body dynamics with Monte Carlo methods. Awarded academic incentive fellowships.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="sec" id="publications"><div class="wrap sec__in">
+  <h2>Publications</h2>
+  <div class="body">
+    <div class="filters" role="group" aria-label="Filter publications by topic" hidden>
+      <button type="button" data-f="all" aria-pressed="true">All</button>
+      <button type="button" data-f="alg" aria-pressed="false">Quantum algorithms</button>
+      <button type="button" data-f="qml" aria-pressed="false">Quantum machine learning</button>
+      <button type="button" data-f="sw" aria-pressed="false">Software and emulators</button>
+      <button type="button" data-f="net" aria-pressed="false">Networks and complex systems</button>
+    </div>
+    <p class="count" id="count" aria-live="polite">11 papers</p>
+
+    <div class="year"><h3>2026</h3><ul class="pubs">
+      <li data-t="alg"><h4>Early measurement and truncation of QAOA light cones: exact rules and worst-case error bounds</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b></p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2612.26572">arXiv</a><a href="https://github.com/ChuongQuoc1413017/qaoa-lightcone-truncation">Code and Lean proofs</a></p></li>
+      <li data-t="alg"><h4>Discovery of connectivity-trainability trade-off of IQP circuits for Hamiltonian optimization</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b>, Dao Duy Tung, Vu Tuan Hai</p><p class="ve">Physica Scripta 101, 435104</p>
+        <p class="ln"><a href="https://doi.org/10.1088/1402-4896/aeb6c6">Journal</a><a href="https://arxiv.org/abs/2606.24264">arXiv</a><a href="https://github.com/ChuongQuoc1413017/IQP_Optimization">Code</a></p></li>
+      <li data-t="qml sw"><h4>Qmes: Quantum meta-learning for encoding selection in quantum kernel methods</h4>
+        <p class="au">Dao Duy Tung, <b>Quoc Chuong Nguyen</b> (corresponding author), Vu Tuan Hai, Le Bin Ho, Lan Nguyen Tran</p><p class="ve">Computer Physics Communications 332, 110521</p>
+        <p class="ln"><a href="https://doi.org/10.1016/j.cpc.2026.110521">Journal</a><a href="https://arxiv.org/abs/2609.04652">arXiv</a><a href="https://github.com/tungduy1704/Qmes">Code</a></p></li>
+      <li data-t="qml"><h4>Benchmarking loss functions for trainable quantum feature maps</h4>
+        <p class="au">Nguyen Dinh Quyen, Vu Tuan Hai, <b>Quoc Chuong Nguyen</b>, Le Bin Ho, Lan Nguyen Tran</p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2607.12487">arXiv</a></p></li>
+      <li data-t="qml"><h4>Towards automated selection of quantum encoding circuits via meta-learning</h4>
+        <p class="au">Dao Duy Tung, <b>Quoc Chuong Nguyen</b>, Vu Tuan Hai, Le Bin Ho, Lan Nguyen Tran</p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2604.19076">arXiv</a></p></li>
+    </ul></div>
+
+    <div class="year"><h3>2025</h3><ul class="pubs">
+      <li data-t="sw"><h4>FQsun: A configurable wave function-based quantum emulator for power-efficient quantum simulations</h4>
+        <p class="au">Tuan Hai Vu, Vu Trung Duong Le, Hoai Luan Pham, <b>Quoc Chuong Nguyen</b>, Yasuhiko Nakashima</p><p class="ve">IEEE Access 13, 93271–93286</p>
+        <p class="ln"><a href="https://doi.org/10.1109/ACCESS.2025.3573313">Journal</a><a href="https://arxiv.org/abs/2411.04471">arXiv</a></p></li>
+      <li data-t="net"><h4>Network sampling: an overview and comparative analysis</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b></p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2504.17701">arXiv</a></p></li>
+      <li data-t="net"><h4>Hybridising reinforcement learning and heuristics for hierarchical directed arc routing problems</h4>
+        <p class="au">Van Quang Nguyen, <b>Quoc Chuong Nguyen</b>, Thu Huong Dang, Truong-Son Hy</p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2501.00852">arXiv</a></p></li>
+    </ul></div>
+
+    <div class="year"><h3>2024</h3><ul class="pubs">
+      <li data-t="net"><h4>Monte Carlo analysis of Boid simulations with obstacles: a physics-based perspective</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b></p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2412.10420">arXiv</a></p></li>
+      <li data-t="net sw"><h4>Toward a comprehensive simulation framework for hypergraphs: a Python-based approach</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b>, Trung Kien Le</p><p class="ve">Preprint</p>
+        <p class="ln"><a href="https://arxiv.org/abs/2401.03917">arXiv</a><a href="https://github.com/ChuongQuoc1413017/Hypergraph_RD">Code</a></p></li>
+    </ul></div>
+
+    <div class="year"><h3>2022</h3><ul class="pubs">
+      <li data-t="qml sw"><h4>Qsun: an open-source platform towards practical quantum machine learning applications</h4>
+        <p class="au"><b>Quoc Chuong Nguyen</b>, Le Bin Ho, Lan Nguyen Tran, Hung Q. Nguyen</p><p class="ve">Machine Learning: Science and Technology 3, 015034</p>
+        <p class="ln"><a href="https://doi.org/10.1088/2632-2153/ac5997">Journal</a><a href="https://arxiv.org/abs/2107.10541">arXiv</a><a href="https://github.com/ChuongQuoc1413017/Qsun">Code</a></p></li>
+    </ul></div>
+    <p class="more">Citations and updates are on <a href="https://scholar.google.com/citations?user=embX1-gAAAAJ&amp;hl=en">Google Scholar</a>.</p>
+  </div>
+</div></section>
+
+<section class="sec" id="software"><div class="wrap sec__in">
+  <h2>Software</h2>
+  <ul class="body tools">
+    <li><h3>Qsun</h3>
+      <p class="sub">A quantum virtual machine in NumPy</p>
+      <p>Simulates quantum computers with state-vector, stabilizer, tensor-network and sparse methods. Version 2.0 adds tools for quantum algorithms, machine learning, noise, networks and verification.</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Qsun">GitHub</a><a href="https://chuongquoc1413017.github.io/Qsun/">Documentation</a></p></li>
+    <li><h3>HyperRD</h3>
+      <p class="sub">Dynamics on higher-order networks</p>
+      <p>Simulates contagion, synchronisation, consensus and random walks on hypergraphs, with exact Gillespie, discrete-time and mean-field methods, plus information-theoretic analysis.</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Hypergraph_RD">GitHub</a></p></li>
+    <li><h3>Qmes</h3>
+      <p class="sub">Encoding selection for quantum kernels</p>
+      <p>Recommends an encoding circuit for a new dataset from its classical complexity measures, without running every candidate circuit.</p>
+      <p class="ln"><a href="https://github.com/tungduy1704/Qmes">GitHub</a></p></li>
+    <li><h3>FQsun</h3>
+      <p class="sub">A configurable, power-efficient emulator</p>
+      <p>A wave function-based quantum emulator that I contributed to developing.</p>
+      <p class="ln"><a href="https://doi.org/10.1109/ACCESS.2025.3573313">Paper</a></p></li>
+  </ul>
+</div></section>
+
+<section class="sec" id="talks"><div class="wrap sec__in">
+  <h2>Talks</h2>
+  <ul class="body rows">
+    <li><p class="when">Apr 2026</p><div><h3>Tutorial on Quantum Computing using Qiskit and Python</h3>
+      <p>Lecturer, <a href="https://sqoa2026.quantumlab.vn/">School on Quantum Optimization Algorithms 2026</a>, UPT, Vietnam</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/The_School_on_Quantum_Optimization_Algorithms_SQOA_2026-Tutorial.pdf">Tutorial PDF</a></p></div></li>
+    <li><p class="when">Nov 2025</p><div><h3>Introduction to Quantum Algorithms</h3>
+      <p>Lecturer, <a href="https://viasm.edu.vn/en/hdkh/Truong-dong-tinh-toan-luong-tu-HCM2025">Quantum Winter School</a>, HCMUT, Vietnam</p></div></li>
+    <li><p class="when">Oct 2025</p><div><h3>Quantum Machine Learning and the Qsun platform</h3>
+      <p>Poster, <a href="https://pipc.phenikaa-uni.edu.vn/">PIPC 2025: Celebrating 100 years of quantum physics</a>, Vietnam</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/Poster_Phenikaa.pdf">Poster PDF</a></p></div></li>
+    <li><p class="when">Aug 2025</p><div><h3>Quantum Machine Learning</h3>
+      <p>Speaker, Quantum Computing Seminar, Vietnam</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/Quantum_Machine_Learning.pdf">Talk PDF</a></p></div></li>
+    <li><p class="when">Dec 2021</p><div><h3>Quantum Machine Learning</h3>
+      <p>Contributory lecturer, <a href="https://www.icisequynhon.com/k-event/quantum-computing-school/">Quantum Computing School ⟨QCS|2021⟩</a>, Vietnam</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/QML_Lecture_Note.pdf">Lecture notes PDF</a></p></div></li>
+    <li><p class="when">Oct 2021</p><div><h3>Half-wormhole solutions and black hole singularity</h3>
+      <p>Poster, 46th Vietnam Conference on Theoretical Physics (VCTP-46)</p>
+      <p class="ln"><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/SYK%20VCTP.pdf">Poster PDF</a></p></div></li>
+  </ul>
+</div></section>
+
+<section class="sec" id="teaching"><div class="wrap sec__in">
+  <h2>Teaching and service</h2>
+  <div class="body">
+    <ul class="rows">
+      <li><p class="when">Sep 2025 – Sep 2026</p><div><h3>Teaching assistant, University of Science, VNU-HCM</h3><p>Quantum Algorithms, graduate level</p></div></li>
+      <li><p class="when">Jan – May 2024</p><div><h3>Mentor, Directed Reading Project, University at Buffalo</h3><p>Computational thinking, data structures and algorithms for undergraduates</p></div></li>
+      <li><p class="when">Aug 2023 – May 2025</p><div><h3>Teaching assistant, University at Buffalo</h3><p>Calculus, linear algebra and stochastic processes, undergraduate level</p></div></li>
+    </ul>
+    <div class="two">
+      <div><h3>Reviewing</h3>
+        <ul class="plain"><li><a href="https://www.sciencedirect.com/journal/softwarex">SoftwareX</a></li><li><a href="https://link.springer.com/journal/42484">Quantum Machine Intelligence</a></li><li><a href="https://www.nature.com/srep/">Scientific Reports</a></li><li><a href="https://soict.org/">SOICT 2026</a></li></ul></div>
+      <div><h3>Lecture notes</h3>
+        <ul class="plain"><li><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/Lie%20Algebra.pdf">Lie algebra in particle physics</a> (in Vietnamese)</li><li><a href="https://github.com/ChuongQuoc1413017/Note/blob/main/QML_Lecture_Note.pdf">Quantum machine learning</a></li></ul></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="contact"><div class="wrap sec__in">
+  <h2>Contact</h2>
+  <div class="body">
+    <p class="big">I’m glad to hear about collaborations, talks and open problems.</p>
+    <!-- Shown once EMAIL is filled in at the top of main.js -->
+    <p class="mail" id="mailbox" hidden><a id="mail"></a>
+      <button class="btn btn--s" id="copy" type="button">Copy email</button></p>
+    <p class="ln ln--big"><a href="https://scholar.google.com/citations?user=embX1-gAAAAJ&amp;hl=en">Google Scholar</a><a href="https://github.com/ChuongQuoc1413017">GitHub</a><a href="https://orcid.org/0000-0002-3260-9967">ORCID</a><a href="https://www.linkedin.com/in/quoc-chuong-nguyen-709770168/">LinkedIn</a></p>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen</span><a href="#top">Back to top</a></div></footer>
+<script src="graph.js" defer></script>
+<script src="main.js" defer></script>
+</body>
+</html>
