@@ -1,5 +1,5 @@
-// Your contact address. Fill it in to show it, with a copy button, in the Contact section.
-const EMAIL = '';
+// Contact address shown, with a copy button, in the Contact section. Leave empty to hide it.
+const EMAIL = 'chuong.nguyen1413017@gmail.com';
 
 (() => {
   // Mobile menu

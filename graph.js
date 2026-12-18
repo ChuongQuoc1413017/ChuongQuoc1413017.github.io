@@ -1,68 +1,139 @@
-/* Depth-1 QAOA for Max-Cut on a random graph, evaluated exactly with the
-   closed-form edge expectation of Wang, Hadfield, Jiang and Rieffel,
-   Phys. Rev. A 97, 022304 (2018). */
+/* Draws the Max-Cut graph in the hero and drives the QAOA solver in qaoa.js. */
 (() => {
   const canvas = document.getElementById('graph');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const $ = id => document.getElementById(id);
-  const gIn = $('i-g'), bIn = $('i-b'), note = $('note'), pauseBtn = $('b-pause');
+  const note = $('note'), sliders = $('sliders'), pauseBtn = $('b-pause'), bestBtn = $('b-best');
   const idleNote = note.textContent;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 18;
-  let nodes = [], edges = [], adj = [], W = 0, H = 0;
-  let hover = null, moving = !reduce, visible = true, raf = 0, tween = 0, clock = 0, last = 0;
+  const N = 36, M = 52;
+  // Good starting angles for sparse graphs at each depth
+  const START = {
+    1: { g: [0.62], b: [0.39] },
+    2: { g: [0.49, 0.90], b: [0.56, 0.29] },
+    3: { g: [0.42, 0.80, 0.94], b: [0.61, 0.46, 0.24] }
+  };
+  const MAX = { g: 1.57, b: 0.78 };
+  let p = 1, ang = START[1], graph, probs = null, hover = null;
+  let W = 0, H = 0, moving = !reduce, visible = true, raf = 0, clock = 0, last = 0, search = 0;
 
-  // Probability that edge (u,v) is cut. d, e: other neighbours of u, v; f: common ones.
-  function cutProb(d, e, f, g, b) {
-    const c = Math.cos(g);
-    return 0.5 + 0.25 * Math.sin(4 * b) * Math.sin(g) * (c ** d + c ** e)
-      - 0.25 * Math.sin(2 * b) ** 2 * c ** (d + e - 2 * f) * (1 - Math.cos(2 * g) ** f);
+  /* Solver: a worker where possible, otherwise on the page (e.g. opened as a local file) */
+  let worker = null, local = null, seq = 0;
+  const waiting = new Map();
+  try {
+    worker = new Worker('qaoa.js');
+    worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.probs); waiting.delete(data.id); };
+    worker.onerror = () => {
+      worker = null; local = QAOA.solver(N, graph.edges);
+      waiting.forEach(done => done(null)); waiting.clear(); refresh();
+    };
+  } catch { worker = null; }
+  const load = () => {
+    if (worker) worker.postMessage({ n: N, edges: graph.edges });
+    else local = QAOA.solver(N, graph.edges);
+  };
+  const solve = (g, b) => new Promise(done => {
+    if (!worker) return setTimeout(() => done(local(g, b)));
+    waiting.set(++seq, done); worker.postMessage({ id: seq, g, b });
+  });
+
+  // Recompute for the current angles; while one request runs, only the latest change is kept
+  let busy = false, stale = false;
+  async function refresh() {
+    if (busy) { stale = true; return; }
+    busy = true;
+    do {
+      stale = false;
+      const of = graph, depth = p, r = await solve([...ang.g], [...ang.b]);
+      if (r && of === graph && depth === p) { probs = r; show(); } else stale = stale || !r;
+    } while (stale);
+    busy = false;
   }
-  const total = (g, b) => edges.reduce((s, x) => s + cutProb(x.d, x.e, x.f, g, b), 0);
-  const coneOf = x => new Set([x.i, x.j, ...adj[x.i], ...adj[x.j]]);
 
-  function build() {
-    nodes = [];
-    let gap = 0.24;
-    while (nodes.length < N) {            // spread points out, relaxing the gap if stuck
-      let placed = false;
-      for (let k = 0; k < 60 && !placed; k++) {
-        const x = Math.random() * 1.3, y = Math.random();
-        if (nodes.every(q => Math.hypot(q.x - x, q.y - y) > gap)) {
-          nodes.push({ x, y, a: Math.random() * 6.28, s: 0.5 + Math.random() * 0.5 });
-          placed = true;
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  function show() {
+    const c = sum(probs);
+    $('s-n').textContent = N; $('s-m').textContent = M;
+    $('s-c').textContent = c.toFixed(1);
+    $('s-r').textContent = Math.round(100 * c / M) + '%';
+    note.textContent = hover === null ? idleNote
+      : `At depth ${p}, this edge is cut with probability ${probs[hover].toFixed(2)}. That depends only on its light cone: the ${coneOf(hover).size} highlighted nodes, out of ${N}.`;
+    draw();
+  }
+  const coneOf = k => QAOA.cone(graph.adj, graph.edges[k], p);
+
+  /* Controls */
+  const SUB = ['₁', '₂', '₃'];
+  function buildSliders() {
+    sliders.replaceChildren(); sliders.dataset.p = p;
+    for (let l = 0; l < p; l++) for (const k of ['g', 'b']) {
+      const label = document.createElement('label'), name = document.createElement('span');
+      const out = document.createElement('output'), inp = document.createElement('input');
+      name.textContent = (k === 'g' ? 'Cost γ' : 'Mixer β') + (p > 1 ? SUB[l] : '');
+      Object.assign(inp, { type: 'range', min: 0, max: MAX[k], step: 0.01 });
+      inp.dataset.k = k; inp.dataset.l = l;
+      inp.addEventListener('input', () => { stopSearch(); ang[k][l] = +inp.value; out.textContent = (+inp.value).toFixed(2); refresh(); });
+      label.append(name, out, inp); sliders.append(label);
+    }
+    syncSliders();
+  }
+  function syncSliders() {
+    sliders.querySelectorAll('input').forEach(i => {
+      const v = ang[i.dataset.k][i.dataset.l];
+      i.value = v; i.previousSibling.textContent = v.toFixed(2);
+    });
+  }
+  const copyOf = a => ({ g: [...a.g], b: [...a.b] });
+  function setDepth(d) { stopSearch(); p = d; ang = copyOf(START[d]); probs = null; buildSliders(); refresh(); }
+
+  function stopSearch() { search++; bestBtn.textContent = 'Find best angles'; }
+
+  // Nelder-Mead search over all 2p angles, showing each improvement as it is found
+  async function findBest() {
+    if (bestBtn.textContent === 'Stop search') return stopSearch();
+    const id = ++search, n = 2 * p;
+    bestBtn.textContent = 'Stop search';
+    const split = x => ({ g: x.slice(0, p), b: x.slice(p) });
+    let top = -1;
+    const f = async x => {
+      const y = x.map((v, i) => Math.max(0, Math.min(i < p ? MAX.g : MAX.b, v))), a = split(y);
+      const r = await solve(a.g, a.b);
+      if (id !== search || !r) throw 0;
+      const c = sum(r);
+      if (c > top) { top = c; ang = a; probs = r; syncSliders(); show(); }
+      return { x: y, c };
+    };
+    try {
+      const s0 = [...START[p].g, ...START[p].b];
+      const S = [await f([...ang.g, ...ang.b]), await f(s0)];
+      for (let i = 0; S.length < n + 1; i++) S.push(await f(s0.map((v, j) => v + (j === i ? 0.08 : 0))));
+      for (let it = 0; it < 60 * p; it++) {
+        S.sort((a, b) => b.c - a.c);
+        if (S[0].c - S[n].c < 1e-4) break;
+        const mid = S[0].x.map((_, j) => sum(S.slice(0, n).map(s => s.x[j])) / n);
+        const go = t => f(mid.map((m, j) => m + t * (m - S[n].x[j])));
+        const r = await go(1);
+        if (r.c > S[0].c) { const e = await go(2); S[n] = e.c > r.c ? e : r; }
+        else if (r.c > S[n - 1].c) S[n] = r;
+        else {
+          const k = await go(r.c > S[n].c ? 0.5 : -0.5);
+          if (k.c > Math.max(r.c, S[n].c)) S[n] = k;
+          else for (let i = 1; i <= n; i++) S[i] = await f(S[i].x.map((v, j) => (v + S[0].x[j]) / 2));
         }
       }
-      if (!placed) gap *= 0.95;
-    }
-    const dist = (i, j) => Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
-    adj = nodes.map(() => new Set());
-    const link = (i, j) => { adj[i].add(j); adj[j].add(i); };
-    const inTree = new Set([0]);          // a spanning tree keeps the graph connected
-    while (inTree.size < N) {
-      let best = null;
-      for (const i of inTree) for (let j = 0; j < N; j++)
-        if (!inTree.has(j) && (!best || dist(i, j) < best[2])) best = [i, j, dist(i, j)];
-      link(best[0], best[1]); inTree.add(best[1]);
-    }
-    const pairs = [];
-    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++)
-      if (!adj[i].has(j)) pairs.push([i, j, dist(i, j)]);
-    pairs.sort((p, q) => p[2] - q[2]);
-    let extra = 11;
-    for (const [i, j] of pairs) {
-      if (!extra) break;
-      if (adj[i].size < 4 && adj[j].size < 4) { link(i, j); extra--; }
-    }
-    edges = [];
-    for (let i = 0; i < N; i++) for (const j of adj[i]) if (j > i) {
-      const f = [...adj[i]].filter(k => adj[j].has(k)).length;
-      edges.push({ i, j, d: adj[i].size - 1, e: adj[j].size - 1, f });
-    }
-    hover = null;
+      stopSearch();
+    } catch (e) { if (e !== 0) throw e; }
   }
 
+  function newGraph() {
+    stopSearch();
+    graph = QAOA.randomGraph(N, M);
+    graph.pts.forEach(q => { q.a = Math.random() * 6.28; q.s = 0.5 + Math.random() * 0.5; });
+    hover = null; probs = null; load(); refresh();
+  }
+
+  /* Drawing */
   function size() {
     const r = canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
     W = r.width; H = r.height;
@@ -70,42 +141,31 @@
     ctx.setTransform(k, 0, 0, k, 0, 0);
   }
   const pos = q => {
-    const m = 22;
-    return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 7,
-            m + q.y * (H - 2 * m) + Math.sin(clock * q.s * 0.8 + q.a) * 7];
+    const m = 16;
+    return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 5,
+            m + q.y * (H - 2 * m) + Math.sin(clock * q.s * 0.8 + q.a) * 5];
   };
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
   function draw() {
-    const g = +gIn.value, b = +bIn.value, P = nodes.map(pos);
+    if (!graph) return;
+    const P = graph.pts.map(pos);
     ctx.clearRect(0, 0, W, H);
-    const cone = hover && coneOf(hover);
-    for (const x of edges) {
-      const p = cutProb(x.d, x.e, x.f, g, b), t = Math.max(0, Math.min(1, (p - 0.4) / 0.4));
-      const lit = !hover || [x.i, x.j].some(v => v === hover.i || v === hover.j);
-      ctx.strokeStyle = `rgba(${mix([62, 106, 116], [242, 173, 120], t)},${lit ? 1 : 0.22})`;
-      ctx.lineWidth = x === hover ? 5 : 1 + t * 2.4;
-      ctx.beginPath(); ctx.moveTo(...P[x.i]); ctx.lineTo(...P[x.j]); ctx.stroke();
-    }
+    const cone = hover !== null && coneOf(hover);
+    graph.edges.forEach(([i, j], k) => {
+      const t = probs ? Math.max(0, Math.min(1, (probs[k] - 0.45) / 0.45)) : 0;
+      const lit = !cone || Math.min(cone.get(i) ?? 9, cone.get(j) ?? 9) < p;
+      ctx.strokeStyle = `rgba(${mix([119, 53, 117], [248, 175, 153], t)},${lit ? 1 : 0.35})`;
+      ctx.lineWidth = k === hover ? 5 : 1.2 + t * 2;
+      ctx.beginPath(); ctx.moveTo(...P[i]); ctx.lineTo(...P[j]); ctx.stroke();
+    });
     P.forEach(([x, y], i) => {
-      const end = hover && (i === hover.i || i === hover.j);
-      ctx.globalAlpha = !hover || cone.has(i) ? 1 : 0.3;
-      ctx.fillStyle = end ? '#f2ad78' : '#86cbc6';
-      ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.5, 0, 6.29); ctx.fill();
+      const end = cone && cone.get(i) === 0;
+      ctx.globalAlpha = !cone || cone.has(i) ? 1 : 0.3;
+      ctx.fillStyle = end ? '#f3cdc8' : '#e79198';
+      ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2, 0, 6.29); ctx.fill();
     });
     ctx.globalAlpha = 1;
-  }
-
-  function update() {
-    const g = +gIn.value, b = +bIn.value, c = total(g, b);
-    $('o-g').textContent = g.toFixed(2); $('o-b').textContent = b.toFixed(2);
-    $('s-n').textContent = N; $('s-m').textContent = edges.length;
-    $('s-c').textContent = c.toFixed(1);
-    $('s-r').textContent = Math.round(100 * c / edges.length) + '%';
-    note.textContent = hover
-      ? `This edge is cut with probability ${cutProb(hover.d, hover.e, hover.f, g, b).toFixed(2)}. That depends only on its light cone: the ${coneOf(hover).size} highlighted nodes, out of ${N} in the graph.`
-      : idleNote;
-    draw();
   }
 
   function loop(t) {
@@ -117,44 +177,30 @@
   }
   function play() { if (moving && visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
 
-  function best() {
-    let m = [-1, 0, 0];
-    for (let g = 0; g <= 1.57; g += 0.01) for (let b = 0; b <= 0.78; b += 0.01) {
-      const c = total(g, b); if (c > m[0]) m = [c, g, b];
-    }
-    const g0 = +gIn.value, b0 = +bIn.value, t0 = performance.now(), id = ++tween;
-    const set = k => { gIn.value = g0 + (m[1] - g0) * k; bIn.value = b0 + (m[2] - b0) * k; update(); };
-    if (reduce) return set(1);
-    (function step() {
-      if (id !== tween) return;
-      const k = Math.min(1, (performance.now() - t0) / 900);
-      set(1 - (1 - k) ** 3);
-      if (k < 1) requestAnimationFrame(step);
-    })();
-  }
-
   function pick(ev) {
     const r = canvas.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    const P = nodes.map(pos); let near = null, dmin = 26;
-    for (const x of edges) {
-      const [ax, ay] = P[x.i], [bx, by] = P[x.j], dx = bx - ax, dy = by - ay;
+    const P = graph.pts.map(pos); let near = null, dmin = 22;
+    graph.edges.forEach(([i, j], k) => {
+      const [ax, ay] = P[i], [bx, by] = P[j], dx = bx - ax, dy = by - ay;
       const t = Math.max(0, Math.min(1, ((mx - ax) * dx + (my - ay) * dy) / (dx * dx + dy * dy)));
       const d = Math.hypot(mx - ax - t * dx, my - ay - t * dy);
-      if (d < dmin) { dmin = d; near = x; }
-    }
-    if (near !== hover) { hover = near; update(); }
+      if (d < dmin) { dmin = d; near = k; }
+    });
+    if (near !== hover) { hover = near; if (probs) show(); }
   }
 
   canvas.addEventListener('pointermove', pick);
   canvas.addEventListener('pointerdown', pick);
-  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; update(); } });
-  [gIn, bIn].forEach(i => i.addEventListener('input', () => { tween++; update(); }));
-  $('b-best').addEventListener('click', best);
-  $('b-new').addEventListener('click', () => { tween++; build(); update(); });
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = null; if (probs) show(); } });
+  document.querySelectorAll('input[name=depth]').forEach(i => i.addEventListener('change', () => setDepth(+i.value)));
+  bestBtn.addEventListener('click', findBest);
+  $('b-new').addEventListener('click', newGraph);
   const label = () => { pauseBtn.textContent = moving ? 'Pause motion' : 'Resume motion'; };
   pauseBtn.addEventListener('click', () => { moving = !moving; label(); play(); });
   new ResizeObserver(() => { size(); draw(); }).observe(canvas);
   new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; play(); }).observe(canvas);
 
-  build(); size(); update(); label(); play();
+  const picked = document.querySelector('input[name=depth]:checked');
+  p = picked ? +picked.value : 1; ang = copyOf(START[p]);
+  buildSliders(); size(); newGraph(); label(); play();
 })();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quoc Chuong Nguyen · Quantum algorithms and network science</title>
 <meta name="description" content="Quoc Chuong Nguyen is a researcher in quantum algorithms, quantum machine learning and network science at Duy Tan University, and the developer of Qsun and HyperRD.">
-<meta name="theme-color" content="#08191f">
+<meta name="theme-color" content="#381a4b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quoc Chuong Nguyen">
 <meta property="og:description" content="Quantum algorithms, quantum machine learning and network science.">
@@ -53,17 +53,20 @@
   <figure class="qaoa" id="qaoa">
     <canvas id="graph" role="img" aria-label="A random graph whose edges glow brighter the more likely the quantum algorithm is to cut them"></canvas>
     <figcaption class="panel">
-      <p class="panel__note" id="note">A depth-1 quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone.</p>
+      <p class="panel__note" id="note">A quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone, or add depth to widen it.</p>
       <dl class="stats">
         <div><dt>Nodes</dt><dd id="s-n">–</dd></div>
         <div><dt>Edges</dt><dd id="s-m">–</dd></div>
         <div><dt>Expected cut</dt><dd id="s-c">–</dd></div>
         <div><dt>Share cut</dt><dd id="s-r">–</dd></div>
       </dl>
-      <div class="sliders">
-        <label>Cost angle γ <output id="o-g"></output><input id="i-g" type="range" min="0" max="1.57" step="0.01" value="0.2"></label>
-        <label>Mixer angle β <output id="o-b"></output><input id="i-b" type="range" min="0" max="0.78" step="0.01" value="0.2"></label>
-      </div>
+      <fieldset class="depth">
+        <legend>Depth p</legend>
+        <label><input type="radio" name="depth" value="1" checked><span>1</span></label>
+        <label><input type="radio" name="depth" value="2"><span>2</span></label>
+        <label><input type="radio" name="depth" value="3"><span>3</span></label>
+      </fieldset>
+      <div class="sliders" id="sliders" data-p="1"></div>
       <p class="panel__actions">
         <button class="btn btn--s" id="b-best" type="button">Find best angles</button>
         <button class="btn btn--s" id="b-new" type="button">New graph</button>
@@ -249,6 +252,7 @@
 </main>
 
 <footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen</span><a href="#top">Back to top</a></div></footer>
+<script src="qaoa.js" defer></script>
 <script src="graph.js" defer></script>
 <script src="main.js" defer></script>
 </body>
