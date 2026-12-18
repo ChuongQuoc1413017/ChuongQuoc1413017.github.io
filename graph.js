@@ -155,14 +155,14 @@
     graph.edges.forEach(([i, j], k) => {
       const t = probs ? Math.max(0, Math.min(1, (probs[k] - 0.45) / 0.45)) : 0;
       const lit = !cone || Math.min(cone.get(i) ?? 9, cone.get(j) ?? 9) < p;
-      ctx.strokeStyle = `rgba(${mix([119, 53, 117], [248, 175, 153], t)},${lit ? 1 : 0.35})`;
+      ctx.strokeStyle = `rgba(${mix([112, 120, 190], [255, 199, 179], t)},${lit ? 1 : 0.35})`;
       ctx.lineWidth = k === hover ? 5 : 1.2 + t * 2;
       ctx.beginPath(); ctx.moveTo(...P[i]); ctx.lineTo(...P[j]); ctx.stroke();
     });
     P.forEach(([x, y], i) => {
       const end = cone && cone.get(i) === 0;
       ctx.globalAlpha = !cone || cone.has(i) ? 1 : 0.3;
-      ctx.fillStyle = end ? '#f3cdc8' : '#e79198';
+      ctx.fillStyle = end ? '#ffffff' : '#f9bfcb';
       ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2, 0, 6.29); ctx.fill();
     });
     ctx.globalAlpha = 1;
