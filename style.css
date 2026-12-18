@@ -1,7 +1,7 @@
 :root{
   /* Twilight: the dusk palette (f3cdc8 f8af99 e79198 773575), shifted to a blue starry night */
-  --sky1:#252e6b; --sky2:#33347a; --sky3:#4a3677;
-  --bg:var(--sky1); --bg2:#303a7c; --line:#4e579c; --line2:#858bc9; --dark:#20265a;
+  --sky1:#11173b; --sky2:#1a1b47; --sky3:#2a1f49;
+  --bg:var(--sky1); --bg2:#1b224f; --line:#353d75; --line2:#7076b4; --dark:#171c45;
   --ink:#fdefec; --mute:#d7d6f0; --warm:#ffc7b3; --cool:#f9bfcb;
   --serif:"Newsreader","Iowan Old Style",Palatino,Georgia,serif;
   --sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
