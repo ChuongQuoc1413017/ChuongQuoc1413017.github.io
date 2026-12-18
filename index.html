@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quoc Chuong Nguyen · Quantum algorithms and network science</title>
 <meta name="description" content="Quoc Chuong Nguyen is a researcher in quantum algorithms, quantum machine learning and network science at Duy Tan University, and the developer of Qsun and HyperRD.">
-<meta name="theme-color" content="#3b4a94">
+<meta name="theme-color" content="#2c3478">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Quoc Chuong Nguyen">
 <meta property="og:description" content="Quantum algorithms, quantum machine learning and network science.">
@@ -22,7 +22,7 @@
 <body>
 <a class="skip" href="#about">Skip to content</a>
 
-<header class="bar">
+<header class="bar night">
   <div class="wrap bar__in">
     <a class="mark" href="#top" aria-label="Quoc Chuong Nguyen, back to top">Q.C.N.</a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
@@ -39,7 +39,7 @@
 </header>
 
 <main>
-<section class="hero wrap" id="top">
+<section class="sky night" id="top"><div class="hero wrap">
   <div class="hero__text">
     <p class="role">Researcher in quantum algorithms and network science</p>
     <h1>Quoc Chuong <span>Nguyen</span></h1>
@@ -54,7 +54,7 @@
   <figure class="qaoa" id="qaoa">
     <canvas id="graph" role="img" aria-label="A random graph whose edges glow brighter the more likely the quantum algorithm is to cut them"></canvas>
     <figcaption class="panel">
-      <p class="panel__note" id="note">A quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone, or add depth to widen it.</p>
+      <p class="panel__note" id="note">A quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone, or add depth to widen it. Depth 1 is exact; depths 2 and 3 are close estimates.</p>
       <dl class="stats">
         <div><dt>Nodes</dt><dd id="s-n">–</dd></div>
         <div><dt>Edges</dt><dd id="s-m">–</dd></div>
@@ -75,7 +75,7 @@
       </p>
     </figcaption>
   </figure>
-</section>
+</div></section>
 
 <section class="sec" id="about"><div class="wrap sec__in">
   <div class="side">
@@ -256,7 +256,7 @@
   </div>
 </div></section>
 
-<section class="sec" id="contact"><div class="wrap sec__in">
+<section class="sec night" id="contact"><div class="wrap sec__in">
   <h2>Contact</h2>
   <div class="body">
     <p class="big">I’m glad to hear about collaborations, talks and open problems.</p>
@@ -268,7 +268,7 @@
 </div></section>
 </main>
 
-<footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen</span><a href="#top">Back to top</a></div></footer>
+<footer class="night"><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen</span><a href="#top">Back to top</a></div></footer>
 <script src="qaoa.js" defer></script>
 <script src="graph.js" defer></script>
 <script src="main.js" defer></script>

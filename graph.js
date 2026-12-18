@@ -7,35 +7,48 @@
   const note = $('note'), sliders = $('sliders'), pauseBtn = $('b-pause'), bestBtn = $('b-best');
   const idleNote = note.textContent;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 36, M = 52;
-  // Good starting angles for sparse graphs at each depth
+  const N = 36, M = 108;
+  // Good starting angles for a graph this dense at each depth
   const START = {
-    1: { g: [0.62], b: [0.39] },
-    2: { g: [0.49, 0.90], b: [0.56, 0.29] },
-    3: { g: [0.42, 0.80, 0.94], b: [0.61, 0.46, 0.24] }
+    1: { g: [0.38], b: [0.30] },
+    2: { g: [0.30, 0.71], b: [0.37, 0.20] },
+    3: { g: [0.27, 0.58, 0.74], b: [0.41, 0.27, 0.17] }
   };
   const MAX = { g: 1.57, b: 0.78 };
   let p = 1, ang = START[1], graph, probs = null, hover = null;
   let W = 0, H = 0, moving = !reduce, visible = true, raf = 0, clock = 0, last = 0, search = 0;
 
   /* Solver: a worker where possible, otherwise on the page (e.g. opened as a local file) */
-  let worker = null, local = null, seq = 0;
+  let pool = [], local = null, seq = 0;
   const waiting = new Map();
+  const dropPool = () => {
+    pool.forEach(w => w.terminate()); pool = [];
+    local = QAOA.solver(N, graph.edges);
+    const open = [...waiting.values()]; waiting.clear();
+    open.forEach(job => job.done(null));
+  };
   try {
-    worker = new Worker('qaoa.js');
-    worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.probs); waiting.delete(data.id); };
-    worker.onerror = () => {
-      worker = null; local = QAOA.solver(N, graph.edges);
-      waiting.forEach(done => done(null)); waiting.clear(); refresh();
-    };
-  } catch { worker = null; }
+    const parts = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    for (let part = 0; part < parts; part++) {
+      const w = new Worker('qaoa.js');
+      w.onmessage = ({ data }) => {
+        const job = waiting.get(data.id);
+        if (!job) return;
+        data.probs.forEach((x, k) => { job.probs[k * parts + part] = x; });
+        if (--job.left === 0) { waiting.delete(data.id); job.done(job.probs); }
+      };
+      w.onerror = dropPool;
+      pool.push(w);
+    }
+  } catch { pool = []; }
   const load = () => {
-    if (worker) worker.postMessage({ n: N, edges: graph.edges });
+    if (pool.length) pool.forEach((w, part) => w.postMessage({ n: N, edges: graph.edges, part, parts: pool.length }));
     else local = QAOA.solver(N, graph.edges);
   };
   const solve = (g, b) => new Promise(done => {
-    if (!worker) return setTimeout(() => done(local(g, b)));
-    waiting.set(++seq, done); worker.postMessage({ id: seq, g, b });
+    if (!pool.length) return setTimeout(() => done(local(g, b)));
+    waiting.set(++seq, { done, left: pool.length, probs: new Array(M) });
+    pool.forEach(w => w.postMessage({ id: seq, g, b }));
   });
 
   // Recompute for the current angles; while one request runs, only the latest change is kept
@@ -55,10 +68,10 @@
   function show() {
     const c = sum(probs);
     $('s-n').textContent = N; $('s-m').textContent = M;
-    $('s-c').textContent = c.toFixed(1);
-    $('s-r').textContent = Math.round(100 * c / M) + '%';
+    $('s-c').textContent = (p > 1 ? '≈ ' : '') + c.toFixed(1);
+    $('s-r').textContent = (p > 1 ? '≈ ' : '') + Math.round(100 * c / M) + '%';
     note.textContent = hover === null ? idleNote
-      : `At depth ${p}, this edge is cut with probability ${probs[hover].toFixed(2)}. That depends only on its light cone: the ${coneOf(hover).size} highlighted nodes, out of ${N}.`;
+      : `At depth ${p}, this edge is cut with probability ${p > 1 ? 'about ' : ''}${probs[hover].toFixed(2)}. That depends only on its light cone: the ${coneOf(hover).size} highlighted nodes, out of ${N}.`;
     draw();
   }
   const coneOf = k => QAOA.cone(graph.adj, graph.edges[k], p);
@@ -108,9 +121,9 @@
       const s0 = [...START[p].g, ...START[p].b];
       const S = [await f([...ang.g, ...ang.b]), await f(s0)];
       for (let i = 0; S.length < n + 1; i++) S.push(await f(s0.map((v, j) => v + (j === i ? 0.08 : 0))));
-      for (let it = 0; it < 60 * p; it++) {
+      for (let it = 0; it < 40 * p; it++) {
         S.sort((a, b) => b.c - a.c);
-        if (S[0].c - S[n].c < 1e-4) break;
+        if (S[0].c - S[n].c < (p > 1 ? 0.02 : 1e-4)) break;
         const mid = S[0].x.map((_, j) => sum(S.slice(0, n).map(s => s.x[j])) / n);
         const go = t => f(mid.map((m, j) => m + t * (m - S[n].x[j])));
         const r = await go(1);
@@ -142,8 +155,8 @@
   }
   const pos = q => {
     const m = 16;
-    return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 5,
-            m + q.y * (H - 2 * m) + Math.sin(clock * q.s * 0.8 + q.a) * 5];
+    return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 3,
+            m + q.y * (H - 2 * m) + Math.sin(clock * q.s * 0.8 + q.a) * 3];
   };
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
@@ -153,9 +166,9 @@
     ctx.clearRect(0, 0, W, H);
     const cone = hover !== null && coneOf(hover);
     graph.edges.forEach(([i, j], k) => {
-      const t = probs ? Math.max(0, Math.min(1, (probs[k] - 0.45) / 0.45)) : 0;
+      const t = probs ? Math.max(0, Math.min(1, (probs[k] - 0.4) / 0.4)) : 0;
       const lit = !cone || Math.min(cone.get(i) ?? 9, cone.get(j) ?? 9) < p;
-      ctx.strokeStyle = `rgba(${mix([112, 120, 190], [255, 199, 179], t)},${lit ? 1 : 0.35})`;
+      ctx.strokeStyle = `rgba(${mix([96, 106, 184], [255, 199, 179], t)},${lit ? 1 : 0.35})`;
       ctx.lineWidth = k === hover ? 5 : 1.2 + t * 2;
       ctx.beginPath(); ctx.moveTo(...P[i]); ctx.lineTo(...P[j]); ctx.stroke();
     });
