@@ -1,19 +1,14 @@
 :root{
-  /* Daylight part of the page; plum, pink and peach come from the dusk palette */
-  --bg:#f1eefb; --bg2:#fff; --line:#d3d0ec; --line2:#a5a2d3; --dark:#fff;
-  --ink:#262b63; --mute:#54588a; --warm:#773575; --cool:#a03a68; --star:#6a6fc0;
+  /* Twilight: the dusk palette (f3cdc8 f8af99 e79198 773575), shifted to a blue starry night */
+  --sky1:#252e6b; --sky2:#33347a; --sky3:#4a3677;
+  --bg:var(--sky1); --bg2:#303a7c; --line:#4e579c; --line2:#858bc9; --dark:#20265a;
+  --ink:#fdefec; --mute:#d7d6f0; --warm:#ffc7b3; --cool:#f9bfcb;
   --serif:"Newsreader","Iowan Old Style",Palatino,Georgia,serif;
   --sans:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-/* Starry sky: header, hero, contact and footer */
-.night{
-  --bg:#2c3478; --bg2:#3b468e; --line:#555fa8; --line2:#8c92d0; --dark:#262b63;
-  --ink:#fdefec; --mute:#d7d6f0; --warm:#ffc7b3; --cool:#f9bfcb; --star:#fff;
-  color:var(--ink);
-}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:3.7rem;-webkit-text-size-adjust:100%}
-body{margin:0;background:linear-gradient(#f1eefb 60rem,#e3e9fb);color:var(--ink);font:400 1rem/1.6 var(--sans)}
+body{margin:0;background:url(assets/stars.svg),linear-gradient(var(--sky1),var(--sky2) 55%,var(--sky3));color:var(--ink);font:400 1rem/1.6 var(--sans)}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure{margin:0;padding:0}
 ul,ol{list-style:none}
 a{color:var(--warm);text-underline-offset:.2em;text-decoration-thickness:1px}
@@ -36,10 +31,7 @@ nav a[aria-current]{color:var(--ink);border-color:var(--warm)}
 .menu{display:none;background:none;border:1px solid var(--line2);border-radius:99px;padding:.4rem 1rem;font-size:.92rem}
 
 /* Hero */
-.sky{background:url(assets/stars.svg),linear-gradient(#2c3478,#434f9d 50%,#504f9f calc(100% - 11rem),#b594c6 calc(100% - 6rem),#f3d3da calc(100% - 2.5rem),#f1eefb)}
-#contact{border:0;padding-top:15rem;scroll-margin-top:-8rem;background:url(assets/stars.svg) 0 8rem/auto repeat-x,linear-gradient(#e3e9fb,#a9a4d8 5rem,#504f9f 10rem,#3b4690 18rem,#2c3478)}
-footer{background:var(--bg)}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(1.5rem,4vw,4rem);align-items:start;padding-block:1.5rem 13rem}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(1.5rem,4vw,4rem);align-items:start;padding-block:1.5rem 3rem;min-height:calc(100svh - 3.75rem)}
 .role{color:var(--mute)}
 h1{font:400 clamp(3rem,6.4vw,5rem)/.98 var(--serif);letter-spacing:-.025em;margin:1rem 0 1.75rem}
 h1 span{display:block;padding-left:.55em}
@@ -77,8 +69,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radiu
 
 /* Constellations, drawn from real star positions */
 .stars{display:block;width:11rem;max-height:15rem;margin-top:3rem;overflow:visible;pointer-events:none}
-.stars path{fill:none;stroke:var(--star);stroke-width:1;opacity:.55}
-.stars circle{fill:var(--star)}
+.stars path{fill:none;stroke:#b9c1f2;stroke-width:1;opacity:.6}
+.stars circle{fill:#fff}
 .stars text{font:italic 400 14px var(--serif);fill:var(--mute)}
 .side .stars+.stars{margin-top:16rem}
 .side .stars:nth-of-type(odd){margin-left:1rem}
@@ -138,7 +130,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
 .foot{display:flex;justify-content:space-between;gap:1rem;padding-block:1.75rem}
 
 @media (max-width:900px){
-  .hero{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0}
   .stars--hero,.side .stars+.stars{display:none}
   .side{display:flex;justify-content:space-between;align-items:center;gap:1rem}
   .side .stars{width:8.5rem;height:7rem;margin:0}
@@ -167,9 +159,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{
-  :root,.night{--bg:#fff;--bg2:#fff;--ink:#111;--mute:#444;--line:#ccc;--line2:#999}
-  body,.sky,#contact{background:none;padding-top:0}
+  :root{--dark:#fff;--sky1:#fff;--sky2:#fff;--sky3:#fff;--bg2:#fff;--ink:#111;--mute:#444;--warm:#7a3d0c;--cool:#1d5f5a;--line:#ccc;--line2:#999}
   .stars,.qaoa,.bar,.filters,.actions,#copy,footer{display:none!important}
-  .hero{display:block;padding:0}
+  .hero{min-height:0;display:block}
 }
-#about{border-top:0}
