@@ -57,10 +57,74 @@
     $('s-n').textContent = N; $('s-m').textContent = M;
     $('s-c').textContent = c.toFixed(1);
     $('s-r').textContent = Math.round(100 * c / M) + '%';
-    note.textContent = hover === null ? idleNote
+    note.textContent = lit ? lit.text : hover === null ? idleNote
       : `At depth ${p}, this edge is cut with probability ${probs[hover].toFixed(2)}. That depends only on its light cone: the ${coneOf(hover).size} highlighted nodes, out of ${N}.`;
     draw();
   }
+  // Named stars: real links that follow their node
+  const starBox = $('stars');
+  let stars = [], lit = null;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function makeStars() {
+    lit = null;
+    stars = STARS.map(s => {
+      const [text, fact] = s.facts[Math.floor(Math.random() * s.facts.length)];
+      const a = document.createElement('a'), label = document.createElement('span');
+      a.href = '#' + s.to; a.className = 'star';
+      a.setAttribute('aria-label', `${text}. Go to ${s.name}`);
+      label.textContent = text; a.append(label);
+      const star = { a, label, text: `${s.name}: ${fact} Select the star to go there.`, node: 0 };
+      const on = () => { lit = star; hover = null; if (probs) show(); };
+      const off = () => { if (lit === star) { lit = null; if (probs) show(); } };
+      a.addEventListener('pointerenter', on); a.addEventListener('pointerleave', off);
+      a.addEventListener('focus', on); a.addEventListener('blur', off);
+      return star;
+    });
+    starBox.replaceChildren(...stars.map(s => s.a));
+    placeStars();
+  }
+  // Pick random nodes whose labels fit without touching, hiding as little of the graph as possible
+  function placeStars() {
+    if (!stars.length || !W) return;
+    const P = graph.pts.map(home), sizes = stars.map(s => [s.label.offsetWidth, s.label.offsetHeight]);
+    const hit = (a, b, gap) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
+    let best = null;
+    for (let t = 0; t < 400; t++) {
+      const order = shuffle(P.map((_, i) => i)), used = new Set(), boxes = [], plan = [];
+      let cost = 0;
+      stars.forEach((_, k) => {
+        const [w, h] = sizes[k];
+        for (const i of order) {
+          if (used.has(i)) continue;
+          const [x, y] = P[i];
+          for (const side of shuffle(['right', 'left', 'top', 'bottom'])) {
+            const box = side === 'right' ? [x + 10, y - h / 2, x + 10 + w, y + h / 2]
+              : side === 'left' ? [x - 10 - w, y - h / 2, x - 10, y + h / 2]
+              : side === 'top' ? [x - w / 2, y - 10 - h, x + w / 2, y - 10]
+              : [x - w / 2, y + 10, x + w / 2, y + 10 + h];
+            if (box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H) continue;
+            const dot = [x - 12, y - 12, x + 12, y + 12];
+            if (boxes.some(b => hit(box, b, 6) || hit(dot, b, 4))) continue;
+            used.add(i); boxes.push(box, dot); plan.push([i, side]);
+            cost += P.filter(([a, b], j) => j !== i && hit([a, b, a, b], box, 5)).length * 3;
+            cost += graph.edges.filter(([a, b]) => [0.2, 0.35, 0.5, 0.65, 0.8].some(f => {
+              const ex = P[a][0] + (P[b][0] - P[a][0]) * f, ey = P[a][1] + (P[b][1] - P[a][1]) * f;
+              return hit([ex, ey, ex, ey], box, 0);
+            })).length;
+            return;
+          }
+        }
+        cost += 1000; plan.push(null);
+      });
+      if (!best || cost < best.cost) best = { cost, plan };
+    }
+    stars.forEach((s, k) => {
+      const p = best.plan[k];
+      s.a.hidden = !p;
+      if (p) { s.node = p[0]; s.a.dataset.side = p[1]; }
+    });
+  }
+
   const coneOf = k => QAOA.cone(graph.adj, graph.edges[k], p);
 
   /* Controls */
@@ -130,7 +194,7 @@
     stopSearch();
     graph = QAOA.randomGraph(N, M);
     graph.pts.forEach(q => { q.a = Math.random() * 6.28; q.s = 0.5 + Math.random() * 0.5; });
-    hover = null; probs = null; load(); refresh();
+    hover = null; probs = null; load(); makeStars(); refresh();
   }
 
   /* Drawing */
@@ -140,11 +204,26 @@
     canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
     ctx.setTransform(k, 0, 0, k, 0, 0);
   }
-  const pos = q => {
+  const home = q => {
     const m = 16, h = Math.min(H - 2 * m, (W - 2 * m) * 0.78), top = (H - h) / 2;
-    return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 5,
-            top + q.y * h + Math.sin(clock * q.s * 0.8 + q.a) * 5];
+    return [m + q.x / 1.3 * (W - 2 * m), top + q.y * h];
   };
+  const pos = q => {
+    const [x, y] = home(q);
+    return [x + Math.cos(clock * q.s + q.a) * 4, y + Math.sin(clock * q.s * 0.8 + q.a) * 4];
+  };
+  // A four-pointed star with a soft glow
+  function sparkle(x, y, r) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2);
+    glow.addColorStop(0, 'rgba(255,226,209,.55)'); glow.addColorStop(1, 'rgba(255,226,209,0)');
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4, d = k % 2 ? r * 0.32 : r;
+      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.fill();
+  }
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
   function draw() {
@@ -166,6 +245,12 @@
       ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2, 0, 6.29); ctx.fill();
     });
     ctx.globalAlpha = 1;
+    for (const s of stars) {
+      if (s.a.hidden) continue;
+      const [x, y] = P[s.node];
+      sparkle(x, y, s === lit ? 15 : 10.5 + Math.sin(clock * 2 + s.node) * 1.2);
+      s.a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    }
   }
 
   function loop(t) {
@@ -197,8 +282,10 @@
   $('b-new').addEventListener('click', newGraph);
   const label = () => { pauseBtn.textContent = moving ? 'Pause motion' : 'Resume motion'; };
   pauseBtn.addEventListener('click', () => { moving = !moving; label(); play(); });
-  new ResizeObserver(() => { size(); draw(); }).observe(canvas);
+  new ResizeObserver(() => { const w = W; size(); if (graph && w !== W) placeStars(); draw(); }).observe(canvas);
   new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; play(); }).observe(canvas);
+
+  document.fonts?.ready.then(() => { placeStars(); draw(); });
 
   const picked = document.querySelector('input[name=depth]:checked');
   p = picked ? +picked.value : 1; ang = copyOf(START[p]);

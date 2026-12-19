@@ -52,9 +52,13 @@
   </div>
 
   <figure class="qaoa" id="qaoa">
-    <canvas id="graph" role="img" aria-label="A random graph whose edges glow brighter the more likely the quantum algorithm is to cut them"></canvas>
+    <div class="map">
+      <canvas id="graph" role="img" aria-label="A random graph whose edges glow brighter the more likely the quantum algorithm is to cut them"></canvas>
+      <nav id="stars" aria-label="Stars of my constellation"></nav>
+      <span class="map__name" aria-hidden="true">Quoc Chuong</span>
+    </div>
     <figcaption class="panel">
-      <p class="panel__note" id="note">A quantum algorithm (QAOA) is splitting this graph in two. Brighter edges are more likely to be cut. Point at an edge to see its light cone, or add depth to widen it.</p>
+      <p class="panel__note" id="note">This constellation is about me: choose a named star to go to that part of the page. A quantum algorithm (QAOA) is also splitting the graph in two. Brighter edges are more likely to be cut; point at one to see its light cone.</p>
       <dl class="stats">
         <div><dt>Nodes</dt><dd id="s-n">–</dd></div>
         <div><dt>Edges</dt><dd id="s-m">–</dd></div>
@@ -270,6 +274,7 @@
 
 <footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen</span><a href="#top">Back to top</a></div></footer>
 <script src="qaoa.js" defer></script>
+<script src="stars.js" defer></script>
 <script src="graph.js" defer></script>
 <script src="main.js" defer></script>
 </body>
