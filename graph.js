@@ -141,9 +141,9 @@
     ctx.setTransform(k, 0, 0, k, 0, 0);
   }
   const pos = q => {
-    const m = 16;
+    const m = 16, h = Math.min(H - 2 * m, (W - 2 * m) * 0.78), top = (H - h) / 2;
     return [m + q.x / 1.3 * (W - 2 * m) + Math.cos(clock * q.s + q.a) * 5,
-            m + q.y * (H - 2 * m) + Math.sin(clock * q.s * 0.8 + q.a) * 5];
+            top + q.y * h + Math.sin(clock * q.s * 0.8 + q.a) * 5];
   };
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 

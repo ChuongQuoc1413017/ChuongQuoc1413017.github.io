@@ -75,14 +75,16 @@ const QAOA = (() => {
     };
   }
 
-  // Random connected planar-looking graph, kept only if depth 3 is quick to simulate
+  // Random connected graph scattered inside an ellipse, linking nearby nodes, kept only if depth 3 is quick to simulate
   function randomGraph(n, m) {
     for (let tries = 0; ; tries++) {
-      const pts = []; let gap = 0.21;
+      const pts = [];
+      let gap = 1.15 / Math.sqrt(n);
       while (pts.length < n) {
         let ok = false;
         for (let k = 0; k < 60 && !ok; k++) {
           const x = Math.random() * 1.3, y = Math.random();
+          if (((x - 0.65) / 0.65) ** 2 + ((y - 0.5) / 0.5) ** 2 > 1) continue;
           if (pts.every(q => Math.hypot(q.x - x, q.y - y) > gap)) { pts.push({ x, y }); ok = true; }
         }
         if (!ok) gap *= 0.96;
@@ -94,7 +96,7 @@ const QAOA = (() => {
       const root = pts.map((_, i) => i), find = i => root[i] === i ? i : find(root[i]);
       const deg = new Array(n).fill(0), edges = [], rest = [];
       const add = (i, j) => { edges.push([i, j]); deg[i]++; deg[j]++; };
-      for (const [i, j] of pairs) {                           // spanning tree first
+      for (const [i, j] of pairs) {                           // first connect every node
         if (find(i) !== find(j)) { root[find(i)] = find(j); add(i, j); } else rest.push([i, j]);
       }
       for (const [i, j] of rest) if (edges.length < m && deg[i] < 4 && deg[j] < 4) add(i, j);
