@@ -48,6 +48,18 @@ const EMAIL = 'chuong.nguyen1413017@gmail.com';
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.f); });
   show('all');
 
+  // A copy button in every citation
+  document.querySelectorAll('.cite').forEach(d => {
+    const b = document.createElement('button'), text = d.querySelector('pre').textContent;
+    b.type = 'button'; b.className = 'btn btn--s'; b.textContent = 'Copy BibTeX';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+      catch { b.textContent = 'Copy failed'; }
+      setTimeout(() => { b.textContent = 'Copy BibTeX'; }, 2000);
+    });
+    d.append(b);
+  });
+
   // Email, only when filled in above
   if (EMAIL) {
     const a = document.getElementById('mail'), copy = document.getElementById('copy');

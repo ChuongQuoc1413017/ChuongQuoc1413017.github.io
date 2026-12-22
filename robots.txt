@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://chuongquoc1413017.github.io/sitemap.xml
