@@ -24,6 +24,7 @@ const STARS = [
     ['Qsun at PIPC', 'I presented Qsun at PIPC 2025, celebrating 100 years of quantum physics.']] },
   { to: 'teaching', name: 'Teaching and service', facts: [
     ['Teaching', 'I was a teaching assistant for a graduate class in quantum algorithms.'],
+    ['Lecture notes', 'I wrote lecture notes on Lie algebras and on quantum machine learning.'],
     ['Mentoring', 'I mentored undergraduates in the Directed Reading Project at Buffalo.'],
     ['Peer review', 'I review for SoftwareX, Quantum Machine Intelligence, Scientific Reports and SOICT.']] },
   { to: 'contact', name: 'Contact', facts: [

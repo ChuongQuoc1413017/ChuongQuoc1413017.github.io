@@ -159,6 +159,7 @@ h4,.path h3,.rows h3{font:500 1.18rem/1.35 var(--serif);text-wrap:pretty}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:0 2rem;border-top:1px solid var(--line)}
 .two h3{margin-top:2rem}
 .plain li{padding:.25rem 0;color:var(--mute)}
+.plain--row{display:flex;flex-wrap:wrap;gap:.25rem 1.75rem;border-top:1px solid var(--line);padding-top:.85rem}
 .mail{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
 .mail a{font:italic 400 clamp(1.2rem,2.6vw,1.75rem) var(--serif);overflow-wrap:anywhere}
 footer{border-top:1px solid var(--line);color:var(--mute);font-size:.9rem}
