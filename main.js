@@ -27,12 +27,22 @@ const EMAIL = 'chuong.nguyen1413017@gmail.com';
   // Publication filters
   const box = document.querySelector('.filters'), count = document.getElementById('count');
   const pubs = [...document.querySelectorAll('.pubs > li')];
+  const heads = [...document.querySelectorAll('.year > h3')];
   const show = f => {
     let n = 0;
+    // Remember where everything was, so papers can glide to their new places
+    const glide = !document.documentElement.classList.contains('still');
+    const was = new Map([...pubs, ...heads].filter(e => e.offsetParent).map(e => [e, e.getBoundingClientRect().top]));
     pubs.forEach(p => { p.hidden = f !== 'all' && !p.dataset.t.split(' ').includes(f); if (!p.hidden) n++; });
     document.querySelectorAll('.year').forEach(y => { y.hidden = !y.querySelector('.pubs > li:not([hidden])'); });
     count.textContent = n + (n === 1 ? ' paper' : ' papers');
     box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+    if (glide) [...pubs, ...heads].filter(e => e.offsetParent).forEach(e => {
+      e.getAnimations().forEach(a => a.cancel());
+      const from = was.get(e), d = from === undefined ? 0 : from - e.getBoundingClientRect().top;
+      if (d) e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 450, easing: 'cubic-bezier(.2,.7,.2,1)' });
+      else if (from === undefined) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 });
+    });
   };
   box.hidden = false;
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.f); });

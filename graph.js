@@ -17,6 +17,12 @@
   const MAX = { g: 1.57, b: 0.78 };
   let p = 1, ang = START[1], graph, probs = null, hover = null;
   let W = 0, H = 0, moving = !reduce, visible = true, raf = 0, clock = 0, last = 0, search = 0;
+  // Glow follows the probabilities smoothly; age and born grow a new graph outwards from one star
+  let glow = new Float64Array(M), age = 99, born = [], pulses = [], flash = new Float64Array(N), nextPulse = 0;
+  const BIRTH = 0.2;
+  // Time evolution: every STEP seconds SWAPS edges are replaced, and QAOA is solved again
+  const STEP = 2.2, SWAPS = 2, KEEP = 40;
+  let since = Array(M).fill(-99), ghosts = [], nextStep = 0, heldAt = 0, steps = 0, trend = [], fresh = true, slideAt = -99;
 
   /* Solver: a worker where possible, otherwise on the page (e.g. opened as a local file) */
   let worker = null, local = null, seq = 0;
@@ -46,11 +52,18 @@
     do {
       stale = false;
       const of = graph, depth = p, r = await solve([...ang.g], [...ang.b]);
-      if (r && of === graph && depth === p) { probs = r; show(); } else stale = stale || !r;
+      if (r && of === graph && depth === p) { probs = r; record(); show(); } else stale = stale || !r;
     } while (stale);
     busy = false;
   }
 
+  // History for the small chart: a new point per time step; changing the angles moves the latest point
+  function record() {
+    const c = sum(probs);
+    if (fresh || !trend.length) { trend.push(c); if (trend.length > KEEP + 1) trend.shift(); slideAt = age; fresh = false; }
+    else trend[trend.length - 1] = c;
+    $('step').textContent = 'step ' + steps;
+  }
   const sum = a => a.reduce((s, x) => s + x, 0);
   function show() {
     const c = sum(probs);
@@ -63,7 +76,7 @@
   }
   // Named stars: real links that follow their node
   const starBox = $('stars');
-  let stars = [], lit = null;
+  let stars = [], lit = null, labels = [];
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function makeStars() {
     lit = null;
@@ -116,8 +129,9 @@
         }
         cost += 1000; plan.push(null);
       });
-      if (!best || cost < best.cost) best = { cost, plan };
+      if (!best || cost < best.cost) best = { cost, plan, labels: boxes.filter((_, i) => i % 2 === 0) };
     }
+    labels = best.labels;
     stars.forEach((s, k) => {
       const p = best.plan[k];
       s.a.hidden = !p;
@@ -134,18 +148,20 @@
     for (let l = 0; l < p; l++) for (const k of ['g', 'b']) {
       const label = document.createElement('label'), name = document.createElement('span');
       const out = document.createElement('output'), inp = document.createElement('input');
-      name.textContent = (k === 'g' ? 'Cost γ' : 'Mixer β') + (p > 1 ? SUB[l] : '');
+      const sub = p > 1 ? SUB[l] : '', full = (k === 'g' ? 'Cost γ' : 'Mixer β') + sub;
+      name.textContent = p > 1 ? (k === 'g' ? 'γ' : 'β') + sub : full;
+      label.title = full; inp.setAttribute('aria-label', full);
       Object.assign(inp, { type: 'range', min: 0, max: MAX[k], step: 0.01 });
       inp.dataset.k = k; inp.dataset.l = l;
       inp.addEventListener('input', () => { stopSearch(); ang[k][l] = +inp.value; out.textContent = (+inp.value).toFixed(2); refresh(); });
-      label.append(name, out, inp); sliders.append(label);
+      label.append(name, inp, out); sliders.append(label);
     }
     syncSliders();
   }
   function syncSliders() {
     sliders.querySelectorAll('input').forEach(i => {
       const v = ang[i.dataset.k][i.dataset.l];
-      i.value = v; i.previousSibling.textContent = v.toFixed(2);
+      i.value = v; i.nextSibling.textContent = v.toFixed(2);
     });
   }
   const copyOf = a => ({ g: [...a.g], b: [...a.b] });
@@ -165,7 +181,7 @@
       const r = await solve(a.g, a.b);
       if (id !== search || !r) throw 0;
       const c = sum(r);
-      if (c > top) { top = c; ang = a; probs = r; syncSliders(); show(); }
+      if (c > top) { top = c; ang = a; probs = r; syncSliders(); record(); show(); }
       return { x: y, c };
     };
     try {
@@ -194,7 +210,71 @@
     stopSearch();
     graph = QAOA.randomGraph(N, M);
     graph.pts.forEach(q => { q.a = Math.random() * 6.28; q.s = 0.5 + Math.random() * 0.5; });
-    hover = null; probs = null; load(); makeStars(); refresh();
+    hover = null; probs = null; steps = 0; trend = []; fresh = true; load(); makeStars(); grow(); refresh();
+  }
+
+  // Nodes appear in order of their distance from one named star, as a light cone spreads
+  function grow() {
+    born = Array(N).fill(Infinity); born[stars[0].node] = 0;
+    for (let q = [stars[0].node]; q.length;) {
+      const i = q.shift();
+      graph.edges.forEach(([a, b]) => {
+        const j = a === i ? b : b === i ? a : -1;
+        if (j >= 0 && born[j] === Infinity) { born[j] = born[i] + BIRTH; q.push(j); }
+      });
+    }
+    age = moving ? 0 : 99; glow.fill(0); flash.fill(0); pulses = []; nextPulse = Math.max(...born) + 0.8;
+    since.fill(-99); ghosts = []; slideAt = -99; nextStep = Math.max(...born) + 2.5;
+    stars.forEach(s => {
+      if (moving) s.label.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: born[s.node] * 1000 + 250, fill: 'backwards' });
+    });
+  }
+  function evolve() {
+    nextStep = age + STEP;
+    // Wait while angles are being searched, results are pending, or someone is reading a light cone
+    if (busy || !probs || bestBtn.textContent === 'Stop search' || (hover !== null && age - heldAt < 8)) return;
+    let changed = false;
+    const P = graph.pts.map(home);
+    const allowed = (i, j) => {                               // new edges keep off the star names
+      for (let f = 0; f <= 1; f += 0.05) {
+        const x = P[i][0] + (P[j][0] - P[i][0]) * f, y = P[i][1] + (P[j][1] - P[i][1]) * f;
+        if (labels.some(b => x > b[0] - 2 && x < b[2] + 2 && y > b[1] && y < b[3])) return false;
+      }
+      return true;
+    };
+    for (let i = 0; i < SWAPS; i++) {
+      const r = QAOA.evolve(graph, allowed);
+      if (!r) break;
+      const [a, b] = r.gone;
+      if (since[r.k] < age) ghosts.push({ a, b, glow: glow[r.k], t: 0 });
+      pulses = pulses.filter(q => !(q.from === a && q.to === b || q.from === b && q.to === a));
+      graph = r.graph; since[r.k] = age; glow[r.k] = 0;
+      probs = probs.map((v, k) => k === r.k ? 0 : v);
+      if (hover === r.k) hover = null;
+      changed = true;
+    }
+    if (changed) { steps++; fresh = true; load(); refresh(); }
+  }
+  // One step of the moving parts: edge glow, and light travelling along edges that are likely to be cut
+  function step(dt) {
+    age += dt;
+    if (probs) glow.forEach((v, k) => { glow[k] = v + (probs[k] - v) * Math.min(1, dt * 7); });
+    flash.forEach((v, i) => { flash[i] = Math.max(0, v - dt * 1.6); });
+    pulses = pulses.filter(q => {
+      q.t += dt / 0.9;
+      if (q.t >= 1) flash[q.to] = 1;
+      return q.t < 1;
+    });
+    ghosts = ghosts.filter(q => (q.t += dt / 1.1) < 1);
+    if (age > nextStep) evolve();
+    if (probs && age > nextPulse) {
+      nextPulse = age + 0.28;
+      const k = Math.floor(Math.random() * M);
+      if (Math.random() < probs[k] ** 2) {
+        const [a, b] = Math.random() < 0.5 ? graph.edges[k] : [...graph.edges[k]].reverse();
+        pulses.push({ from: a, to: b, t: 0 });
+      }
+    }
   }
 
   /* Drawing */
@@ -203,6 +283,8 @@
     W = r.width; H = r.height;
     canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
     ctx.setTransform(k, 0, 0, k, 0, 0);
+    const c = chart.getBoundingClientRect(); CW = c.width; CH = c.height;
+    chart.width = Math.round(CW * k); chart.height = Math.round(CH * k); cx.setTransform(k, 0, 0, k, 0, 0);
   }
   const home = q => {
     const m = 16, h = Math.min(H - 2 * m, (W - 2 * m) * 0.78), top = (H - h) / 2;
@@ -228,36 +310,95 @@
 
   function draw() {
     if (!graph) return;
+    drawTrend();
     const P = graph.pts.map(pos);
     ctx.clearRect(0, 0, W, H);
     const cone = hover !== null && coneOf(hover);
     graph.edges.forEach(([i, j], k) => {
-      const t = probs ? Math.max(0, Math.min(1, (probs[k] - 0.45) / 0.45)) : 0;
+      const from = born[i] <= born[j] ? i : j, to = from === i ? j : i;
+      const part = Math.max(0, Math.min(1, (age - born[from]) / (BIRTH * 1.6), (age - since[k]) / 0.9));
+      if (!part) return;
+      const t = probs ? Math.max(0, Math.min(1, ((moving ? glow[k] : probs[k]) - 0.45) / 0.45)) : 0;
       const lit = !cone || Math.min(cone.get(i) ?? 9, cone.get(j) ?? 9) < p;
       ctx.strokeStyle = `rgba(${mix([92, 100, 176], [255, 199, 179], t)},${lit ? 1 : 0.35})`;
       ctx.lineWidth = k === hover ? 5 : 1.2 + t * 2;
-      ctx.beginPath(); ctx.moveTo(...P[i]); ctx.lineTo(...P[j]); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(...P[from]);
+      ctx.lineTo(P[from][0] + (P[to][0] - P[from][0]) * part, P[from][1] + (P[to][1] - P[from][1]) * part); ctx.stroke();
     });
+    // Edges that have just disappeared shrink towards their middle; the tips of new ones shine
+    for (const { a, b, glow: g, t } of ghosts) {
+      const u = t / 2, at = f => [P[a][0] + (P[b][0] - P[a][0]) * f, P[a][1] + (P[b][1] - P[a][1]) * f];
+      ctx.strokeStyle = `rgba(${mix([92, 100, 176], [255, 199, 179], Math.max(0, Math.min(1, (g - 0.45) / 0.45)))},${(1 - t) * (cone ? 0.35 : 1)})`;
+      ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(...at(u)); ctx.lineTo(...at(1 - u)); ctx.stroke();
+    }
+    graph.edges.forEach(([i, j], k) => {
+      const f = (age - since[k]) / 0.9;
+      if (f <= 0 || f >= 1) return;
+      const from = born[i] <= born[j] ? i : j, to = from === i ? j : i;
+      ctx.fillStyle = '#fff'; ctx.beginPath();
+      ctx.arc(P[from][0] + (P[to][0] - P[from][0]) * f, P[from][1] + (P[to][1] - P[from][1]) * f, 2.8, 0, 6.29); ctx.fill();
+    });
+    if (!cone) for (const q of pulses) {
+      const [ax, ay] = P[q.from], [bx, by] = P[q.to], u = Math.max(0, q.t - 0.3);
+      const x = ax + (bx - ax) * q.t, y = ay + (by - ay) * q.t;
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(ax + (bx - ax) * u, ay + (by - ay) * u); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.29); ctx.fill();
+    }
     P.forEach(([x, y], i) => {
+      const grown = Math.max(0, Math.min(1, (age - born[i]) / 0.35));
+      if (!grown) return;
       const end = cone && cone.get(i) === 0;
       ctx.globalAlpha = !cone || cone.has(i) ? 1 : 0.3;
       ctx.fillStyle = end ? '#ffffff' : '#f9bfcb';
-      ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2, 0, 6.29); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2 * grown, 0, 6.29); ctx.fill();
+      if (flash[i] && !cone) {
+        ctx.strokeStyle = `rgba(255,226,209,${flash[i] * 0.7})`; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, 5 + (1 - flash[i]) * 13, 0, 6.29); ctx.stroke();
+      }
     });
     ctx.globalAlpha = 1;
     for (const s of stars) {
       if (s.a.hidden) continue;
       const [x, y] = P[s.node];
-      sparkle(x, y, s === lit ? 15 : 10.5 + Math.sin(clock * 2 + s.node) * 1.2);
+      const grown = Math.max(0, Math.min(1, (age - born[s.node]) / 0.5));
+      if (grown) sparkle(x, y, grown * (s === lit ? 15 : 10.5 + Math.sin(clock * 2 + s.node) * 1.6 + flash[s.node] * 3));
       s.a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     }
+  }
+
+  /* Chart of the expected cut over the last time steps */
+  const chart = $('trend'), cx = chart.getContext('2d');
+  let CW = 0, CH = 0, lo = null, hi = null;
+  function drawTrend() {
+    cx.clearRect(0, 0, CW, CH);
+    if (!trend.length) { lo = hi = null; return; }
+    let a = Math.min(...trend), b = Math.max(...trend);
+    const pad = Math.max(0, 1.5 - (b - a)) / 2; a -= pad; b += pad;
+    const ease = moving && lo !== null ? 0.12 : 1;
+    lo = lo === null ? a : lo + (a - lo) * ease; hi = hi === null ? b : hi + (b - hi) * ease;
+    const right = CW - 34, dx = (right - 6) / (KEEP - 1), top = 6, bottom = CH - 6;
+    const shift = moving && trend.length > 1 ? 1 - Math.min(1, Math.max(0, (age - slideAt) / 0.6)) : 0;
+    const y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
+    const x = i => right - (trend.length - 1 - i - shift) * dx;
+    cx.font = '11px Figtree, system-ui, sans-serif'; cx.fillStyle = '#d7d6f0'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+    cx.fillText(hi.toFixed(1), CW, top); cx.fillText(lo.toFixed(1), CW, bottom);
+    cx.strokeStyle = '#353d75'; cx.lineWidth = 1;
+    for (const h of [top, bottom]) { cx.beginPath(); cx.moveTo(0, h); cx.lineTo(right, h); cx.stroke(); }
+    cx.save(); cx.beginPath(); cx.rect(0, 0, right + 6, CH); cx.clip();
+    cx.strokeStyle = '#ffc7b3'; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
+    trend.forEach((v, i) => cx.lineTo(x(i), y(v))); cx.stroke();
+    // While the line slides, the bright end travels along the newest piece
+    const n = trend.length - 1, from = trend[Math.max(0, n - 1)];
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(right, y(trend[n] + (from - trend[n]) * shift), 3.5, 0, 6.29); cx.fill();
+    cx.restore();
   }
 
   function loop(t) {
     raf = 0;
     if (!moving || !visible) return;
-    clock += Math.max(0, Math.min(0.05, (t - last) / 1000)) * 0.7; last = t;
-    draw();
+    const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
+    clock += dt * 0.7; step(dt); draw();
     raf = requestAnimationFrame(loop);
   }
   function play() { if (moving && visible && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
@@ -271,7 +412,7 @@
       const d = Math.hypot(mx - ax - t * dx, my - ay - t * dy);
       if (d < dmin) { dmin = d; near = k; }
     });
-    if (near !== hover) { hover = near; if (probs) show(); }
+    if (near !== hover) { hover = near; heldAt = age; if (probs) show(); }
   }
 
   canvas.addEventListener('pointermove', pick);
@@ -280,8 +421,13 @@
   document.querySelectorAll('input[name=depth]').forEach(i => i.addEventListener('change', () => setDepth(+i.value)));
   bestBtn.addEventListener('click', findBest);
   $('b-new').addEventListener('click', newGraph);
-  const label = () => { pauseBtn.textContent = moving ? 'Pause motion' : 'Resume motion'; };
-  pauseBtn.addEventListener('click', () => { moving = !moving; label(); play(); });
+  // The same button stops everything that moves on the page (see motion.js)
+  const label = () => {
+    pauseBtn.textContent = moving ? 'Pause motion' : 'Resume motion';
+    document.documentElement.classList.toggle('still', !moving);
+    dispatchEvent(new Event('motion'));
+  };
+  pauseBtn.addEventListener('click', () => { moving = !moving; age = Math.max(age, 99); ghosts = []; pulses = []; label(); draw(); play(); });
   new ResizeObserver(() => { const w = W; size(); if (graph && w !== W) placeStars(); draw(); }).observe(canvas);
   new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; play(); }).observe(canvas);
 

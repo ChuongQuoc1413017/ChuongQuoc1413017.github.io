@@ -105,7 +105,37 @@ const QAOA = (() => {
       if (work < 3e6 * (1 + tries / 100)) return { pts, edges, adj };
     }
   }
-  return { cone, solver, randomGraph };
+
+  // One step of time: a random edge disappears and another appears between two nearby nodes.
+  // allowed(i, j) can refuse a new edge. The graph stays connected, keeps its number of edges, and stays quick to simulate at depth 3.
+  function evolve({ pts, edges, adj }, allowed = () => true) {
+    const n = pts.length, any = m => Math.floor(Math.random() * m);
+    const side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    const clear = (i, j, skip) => {                           // crosses no edge and passes close to no other node
+      const a = pts[i], b = pts[j], d2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+      return edges.every(([u, v], e) => e === skip || u === i || u === j || v === i || v === j
+          || side(a, b, pts[u]) * side(a, b, pts[v]) > 0 || side(pts[u], pts[v], a) * side(pts[u], pts[v], b) > 0)
+        && pts.every((q, k) => {
+          if (k === i || k === j) return true;
+          const t = Math.max(0, Math.min(1, ((q.x - a.x) * (b.x - a.x) + (q.y - a.y) * (b.y - a.y)) / d2));
+          return Math.hypot(q.x - a.x - t * (b.x - a.x), q.y - a.y - t * (b.y - a.y)) > 0.035;
+        });
+    };
+    const work = (near, list) => list.reduce((s, e) => s + 2 ** cone(near, e, 3).size, 0);
+    const limit = Math.max(3.5e6, work(adj, edges));          // a costly graph may still change, but not get costlier
+    for (let tries = 0; tries < 3000; tries++) {
+      const k = any(edges.length), i = any(n), j = any(n), [u, v] = edges[k];
+      const deg = x => adj[x].length - (x === u || x === v);
+      if (i === j || adj[i].includes(j) || deg(i) > 3 || deg(j) > 3) continue;
+      if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) > 0.34 || !clear(i, j, k) || !allowed(i, j)) continue;
+      const next = edges.map((e, x) => x === k ? [i, j] : e), near = neighbours(n, next);
+      if (cone(near, next[0], n).size < n) continue;
+      if (work(near, next) > limit) continue;
+      return { graph: { pts, edges: next, adj: near }, k, gone: [u, v] };
+    }
+    return null;
+  }
+  return { cone, solver, randomGraph, evolve };
 })();
 
 if (typeof WorkerGlobalScope !== 'undefined') {
