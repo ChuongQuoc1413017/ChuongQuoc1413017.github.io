@@ -10,9 +10,10 @@ const STARS = [
     ['MA at Buffalo', 'I hold an MA in Mathematics from the University at Buffalo, SUNY.'],
     ['QuantumLab', 'I have been an affiliated member of QuantumLab since 2021.']] },
   { to: 'publications', name: 'Publications', facts: [
-    ['11 papers', 'I have written or co-written 11 papers, four of them in journals.'],
+    ['12 papers', 'I have written or co-written 12 papers, four of them in journals.'],
     ['IQP circuits', 'We found a trade-off between connectivity and trainability in IQP circuits (Physica Scripta, 2026).'],
-    ['QAOA light cones', 'I proved error bounds for measuring QAOA light cones early, verified in Lean (2026).']] },
+    ['QAOA light cones', 'I proved error bounds for measuring QAOA light cones early, verified in Lean (2026).'],
+    ['Quantum weights', 'I studied what it costs to share one quantum weight under a symmetry (2026).']] },
   { to: 'software', name: 'Software', facts: [
     ['Qsun', 'Qsun is my open-source quantum virtual machine, written in NumPy.'],
     ['HyperRD', 'HyperRD simulates dynamics on hypergraphs.'],

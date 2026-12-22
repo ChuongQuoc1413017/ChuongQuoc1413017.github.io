@@ -37,6 +37,7 @@ h1{font:400 clamp(3rem,6.4vw,5rem)/.98 var(--serif);letter-spacing:-.025em;margi
 h1 span{display:block;padding-left:.55em}
 .lede{font:400 clamp(1.15rem,1.6vw,1.35rem)/1.5 var(--serif);max-width:30rem}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+.btn small{font-size:.75em;opacity:.7;margin-left:.2em}
 .btn{display:inline-flex;align-items:center;min-height:2.75rem;padding:.4rem 1.35rem;border:1px solid var(--line2);border-radius:99px;background:none;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--warm);color:var(--ink)}
 .btn--main{background:var(--warm);border-color:var(--warm);color:var(--dark)}
