@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Quoc Chuong Nguyen","jobTitle":"Assistant Researcher","affiliation":{"@type":"Organization","name":"Institute of Fundamental and Applied Sciences, Duy Tan University"},"url":"https://chuongquoc1413017.github.io/","image":"https://chuongquoc1413017.github.io/assets/preview.png","alumniOf":[{"@type":"CollegeOrUniversity","name":"University at Buffalo, SUNY"},{"@type":"CollegeOrUniversity","name":"University of Science, VNU-HCM"}],"knowsAbout":["Quantum algorithms","Quantum machine learning","Property testing","Network science"],"sameAs":["https://orcid.org/0000-0002-3260-9967","https://scholar.google.com/citations?user=embX1-gAAAAJ&hl=en","https://github.com/ChuongQuoc1413017","https://www.linkedin.com/in/quoc-chuong-nguyen-709770168/"]}
 </script>
@@ -429,10 +429,32 @@
 </main>
 
 <footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen. Last updated December 2026.</span><a href="#top">Back to top</a></div></footer>
-<script src="qaoa.js?v=15" defer></script>
-<script src="stars.js?v=15" defer></script>
-<script src="graph.js?v=15" defer></script>
-<script src="main.js?v=15" defer></script>
-<script src="motion.js?v=15" defer></script>
+<script src="qaoa.js?v=16" defer></script>
+<script src="stars.js?v=16" defer></script>
+<script src="graph.js?v=16" defer></script>
+<script src="main.js?v=16" defer></script>
+<script src="motion.js?v=16" defer></script>
+<script>
+// GitHub Pages lets browsers keep files for 10 minutes. After loading, compare the copies this
+// page used with the server's, and refresh once if any changed (at most one refresh a minute).
+addEventListener('load', async () => {
+  const files = [location.href.split('#')[0], ...[...document.querySelectorAll('link[href^="style.css"],script[src]')].map(e => e.href || e.src)];
+  const read = async (url, cache) => {
+    const r = await fetch(url, { cache });
+    if (!r.ok) throw 0;
+    return r.text();
+  };
+  const changed = await Promise.all(files.map(async url => {
+    try { const used = await read(url, 'force-cache'); return used !== await read(url, 'no-cache'); }
+    catch { return false; }
+  }));
+  try {
+    if (changed.includes(true) && Date.now() - (sessionStorage.refreshed || 0) > 60000) {
+      sessionStorage.refreshed = Date.now();
+      location.reload();
+    }
+  } catch {}
+});
+</script>
 </body>
 </html>

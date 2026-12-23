@@ -24,6 +24,9 @@ const EMAIL = 'chuong.nguyen1413017@gmail.com';
   addEventListener('resize', mark);
   mark();
 
+  // Smooth scrolling starts after loading, so links straight to a section jump there at once
+  addEventListener('load', () => setTimeout(() => document.documentElement.classList.add('glide'), 300));
+
   // Publication filters
   const box = document.querySelector('.filters'), count = document.getElementById('count');
   const pubs = [...document.querySelectorAll('.pubs > li')];
