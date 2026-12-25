@@ -18,6 +18,9 @@ const STARS = [
     ['Qsun', 'Qsun is my open-source quantum virtual machine, written in NumPy.'],
     ['HyperRD', 'HyperRD simulates dynamics on hypergraphs.'],
     ['Qmes', 'Qmes recommends an encoding circuit for quantum kernel methods.']] },
+  { to: 'projects', name: 'Personal projects', facts: [
+    ['Agent simulations', 'I built six multi-agent simulations that run live in the browser.'],
+    ['Conan card game', 'I made an unofficial beginner’s guide to the Detective Conan Card Game.']] },
   { to: 'talks', name: 'Talks', facts: [
     ['Qiskit tutorial', 'I taught a Qiskit and Python tutorial at the School on Quantum Optimization Algorithms 2026.'],
     ['Winter School', 'I lectured on quantum algorithms at the Quantum Winter School in 2025.'],
