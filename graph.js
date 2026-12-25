@@ -28,7 +28,7 @@
   let worker = null, local = null, seq = 0;
   const waiting = new Map();
   try {
-    worker = new Worker('qaoa.js');
+    worker = new Worker(document.querySelector('script[src^="qaoa.js"]').src);   // same version as the page
     worker.onmessage = ({ data }) => { waiting.get(data.id)?.(data.probs); waiting.delete(data.id); };
     worker.onerror = () => {
       worker = null; local = QAOA.solver(N, graph.edges);
@@ -169,10 +169,10 @@
 
   function stopSearch() { search++; bestBtn.textContent = 'Find best angles'; }
 
-  // Nelder-Mead search over all 2p angles, showing each improvement as it is found
+  // Search over all 2p angles, showing each improvement as it is found
   async function findBest() {
     if (bestBtn.textContent === 'Stop search') return stopSearch();
-    const id = ++search, n = 2 * p;
+    const id = ++search;
     bestBtn.textContent = 'Stop search';
     const split = x => ({ g: x.slice(0, p), b: x.slice(p) });
     let top = -1;
@@ -185,25 +185,10 @@
       return { x: y, c };
     };
     try {
-      const s0 = [...START[p].g, ...START[p].b];
-      const S = [await f([...ang.g, ...ang.b]), await f(s0)];
-      for (let i = 0; S.length < n + 1; i++) S.push(await f(s0.map((v, j) => v + (j === i ? 0.08 : 0))));
-      for (let it = 0; it < 60 * p; it++) {
-        S.sort((a, b) => b.c - a.c);
-        if (S[0].c - S[n].c < 1e-4) break;
-        const mid = S[0].x.map((_, j) => sum(S.slice(0, n).map(s => s.x[j])) / n);
-        const go = t => f(mid.map((m, j) => m + t * (m - S[n].x[j])));
-        const r = await go(1);
-        if (r.c > S[0].c) { const e = await go(2); S[n] = e.c > r.c ? e : r; }
-        else if (r.c > S[n - 1].c) S[n] = r;
-        else {
-          const k = await go(r.c > S[n].c ? 0.5 : -0.5);
-          if (k.c > Math.max(r.c, S[n].c)) S[n] = k;
-          else for (let i = 1; i <= n; i++) S[i] = await f(S[i].x.map((v, j) => (v + S[0].x[j]) / 2));
-        }
-      }
+      const start = START[p], max = [...start.g.map(() => MAX.g), ...start.b.map(() => MAX.b)];
+      await QAOA.maximise(f, [[...ang.g, ...ang.b], [...start.g, ...start.b]], max, 60 * p);
       stopSearch();
-    } catch (e) { if (e !== 0) throw e; }
+    } catch (e) { if (id === search) stopSearch(); if (e !== 0) throw e; }
   }
 
   function newGraph() {

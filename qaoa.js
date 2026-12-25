@@ -135,7 +135,31 @@ const QAOA = (() => {
     }
     return null;
   }
-  return { cone, solver, randomGraph, evolve };
+
+  // Nelder-Mead search for the largest f(x).c, from the better of the given points. f returns { x, c }, with x kept in [0, max].
+  async function maximise(f, points, max, rounds) {
+    const tried = [];
+    for (const x of points) tried.push(await f(x));
+    const from = tried.reduce((a, b) => b.c > a.c ? b : a), n = max.length, S = [from];
+    // One extra point along every angle, so that the search can move in all directions
+    for (let i = 0; i < n; i++) S.push(await f(from.x.map((v, j) => j !== i ? v : v + 0.08 > max[j] ? v - 0.08 : v + 0.08)));
+    for (let it = 0; it < rounds; it++) {
+      S.sort((a, b) => b.c - a.c);
+      if (S[0].c - S[n].c < 1e-4) break;
+      const mid = max.map((_, j) => S.slice(0, n).reduce((s, q) => s + q.x[j], 0) / n);
+      const go = t => f(mid.map((m, j) => m + t * (m - S[n].x[j])));
+      const r = await go(1);
+      if (r.c > S[0].c) { const e = await go(2); S[n] = e.c > r.c ? e : r; }
+      else if (r.c > S[n - 1].c) S[n] = r;
+      else {
+        const k = await go(r.c > S[n].c ? 0.5 : -0.5);
+        if (k.c > Math.max(r.c, S[n].c)) S[n] = k;
+        else for (let i = 1; i <= n; i++) S[i] = await f(S[i].x.map((v, j) => (v + S[0].x[j]) / 2));
+      }
+    }
+    return S.sort((a, b) => b.c - a.c)[0];
+  }
+  return { cone, solver, randomGraph, evolve, maximise };
 })();
 
 if (typeof WorkerGlobalScope !== 'undefined') {
