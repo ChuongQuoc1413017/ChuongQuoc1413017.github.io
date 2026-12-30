@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Person","name":"Quoc Chuong Nguyen","jobTitle":"Assistant Researcher","affiliation":{"@type":"Organization","name":"Institute of Fundamental and Applied Sciences, Duy Tan University"},"url":"https://chuongquoc1413017.github.io/","image":"https://chuongquoc1413017.github.io/assets/preview.png","alumniOf":[{"@type":"CollegeOrUniversity","name":"University at Buffalo, SUNY"},{"@type":"CollegeOrUniversity","name":"University of Science, VNU-HCM"}],"knowsAbout":["Quantum algorithms","Quantum machine learning","Property testing","Network science"],"sameAs":["https://orcid.org/0000-0002-3260-9967","https://scholar.google.com/citations?user=embX1-gAAAAJ&hl=en","https://github.com/ChuongQuoc1413017","https://www.linkedin.com/in/quoc-chuong-nguyen-709770168/"]}
 </script>
@@ -111,7 +111,8 @@
     <p>I also build open-source research software, including the quantum virtual machine <a href="#software">Qsun</a> and the hypergraph library <a href="#software">HyperRD</a>. Before this I studied applied mathematics at the University at Buffalo and theoretical physics at the University of Science in Ho Chi Minh City.</p>
     <h3>Recent news</h3>
     <ul class="rows news">
-      <li><p class="when">Dec 2026</p><p>New preprint on <a href="https://arxiv.org/abs/2612.30114">sharing a quantum weight in equivariant quantum neural networks</a>, with the main bounds verified in Lean.</p></li>
+      <li><p class="when">Dec 2026</p><p>New preprint on <a href="https://arxiv.org/abs/2612.40139">preparing thermal states with classically trained IQP circuits</a>, run on up to 96 qubits of a quantum computer.</p></li>
+      <li><p class="when">Dec 2026</p><p>Preprint on <a href="https://arxiv.org/abs/2612.30114">sharing a quantum weight in equivariant quantum neural networks</a>, with the main bounds verified in Lean.</p></li>
       <li><p class="when">Dec 2026</p><p>Preprint on <a href="https://arxiv.org/abs/2612.26572">when QAOA light cones can be measured early</a>, with every theorem verified in Lean.</p></li>
       <li><p class="when">Oct 2026</p><p>Our paper on <a href="https://doi.org/10.1088/1402-4896/aeb6c6">connectivity and trainability in IQP circuits</a> is published in Physica Scripta.</p></li>
       <li><p class="when">Sep 2026</p><p>Preprint of <a href="https://arxiv.org/abs/2609.04652">Qmes</a>, our package for choosing quantum encoding circuits, now published in Computer Physics Communications.</p></li>
@@ -179,9 +180,21 @@
       <button type="button" data-f="sw" aria-pressed="false">Software and emulators</button>
       <button type="button" data-f="net" aria-pressed="false">Networks and complex systems</button>
     </div>
-    <p class="count"><span id="count" aria-live="polite">12 papers</span><a href="publications.bib" download>Download all citations (BibTeX)</a></p>
+    <p class="count"><span id="count" aria-live="polite">13 papers</span><a href="publications.bib" download>Download all citations (BibTeX)</a></p>
 
     <div class="year"><h3>2026</h3><ul class="pubs">
+      <li data-t="alg"><h4>Classically trained IQP ensembles for Gibbs state preparation on a quantum computer</h4>
+        <p class="au">Marlene Funck, Carla Sophie Rieger, Ricard Puig, Rebecca Chang, <b>Quoc Chuong Nguyen</b>, Sergi Ramos-Calderer, Supanut Thanasilp, Roland C. Farrell</p><p class="ve">Preprint</p>
+        <p class="sum">Prepares approximate thermal states with an ensemble of IQP circuits that is trained on a classical computer and needs no extra qubits. Run on up to 96 qubits of Quantinuum’s trapped-ion computer, it shows a transition from a paramagnet to a quantum spin glass as the temperature falls.</p>
+        <div class="ln"><a href="https://arxiv.org/abs/2612.40139">arXiv</a><details class="cite"><summary>Cite</summary><pre>@misc{funck2026gibbs,
+  title = {Classically trained {IQP} ensembles for {G}ibbs state preparation on a quantum computer},
+  author = {Funck, Marlene and Rieger, Carla Sophie and Puig, Ricard and Chang, Rebecca and Nguyen, Quoc Chuong and Ramos-Calderer, Sergi and Thanasilp, Supanut and Farrell, Roland C.},
+  year = {2026},
+  eprint = {2612.40139},
+  archivePrefix = {arXiv},
+  primaryClass = {quant-ph},
+  url = {https://arxiv.org/abs/2612.40139}
+}</pre></details></div></li>
       <li data-t="alg qml first"><h4>Symmetry without inverses: sharing a quantum weight in equivariant quantum neural networks</h4>
         <p class="au"><b>Quoc Chuong Nguyen</b></p><p class="ve">Preprint</p>
         <p class="sum">Asks what happens when one quantum state serves as a weight many times. Reuse makes the weight behave classically, and respecting a symmetry costs nothing extra for compact groups but does for dephasing, which has no inverse. The main bounds are verified in Lean.</p>
@@ -447,11 +460,11 @@
 </main>
 
 <footer><div class="wrap foot"><span>© 2026 Quoc Chuong Nguyen. Last updated December 2026.</span><a href="#top">Back to top</a></div></footer>
-<script src="qaoa.js?v=18" defer></script>
-<script src="stars.js?v=18" defer></script>
-<script src="graph.js?v=18" defer></script>
-<script src="main.js?v=18" defer></script>
-<script src="motion.js?v=18" defer></script>
+<script src="qaoa.js?v=19" defer></script>
+<script src="stars.js?v=19" defer></script>
+<script src="graph.js?v=19" defer></script>
+<script src="main.js?v=19" defer></script>
+<script src="motion.js?v=19" defer></script>
 <script>
 // GitHub Pages lets browsers keep files for 10 minutes. After loading, compare the copies this
 // page used with the server's, and refresh once if any changed (at most one refresh a minute).
