@@ -15,6 +15,7 @@
     3: { g: [0.42, 0.80, 0.94], b: [0.61, 0.46, 0.24] }
   };
   const MAX = { g: 1.57, b: 0.78 };
+  const DIM = [66, 92, 160], CYAN = [111, 232, 248], RING = 10, GAP = 15;   // colours of the links; size of a named node and its label gap
   let p = 1, ang = START[1], graph, probs = null, hover = null;
   let W = 0, H = 0, moving = !reduce, visible = true, raf = 0, clock = 0, last = 0, search = 0;
   // Glow follows the probabilities smoothly; age and born grow a new graph outwards from one star
@@ -101,6 +102,8 @@
     if (!stars.length || !W) return;
     const P = graph.pts.map(home), sizes = stars.map(s => [s.label.offsetWidth, s.label.offsetHeight]);
     const hit = (a, b, gap) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
+    const tag = document.querySelector('.map__name');
+    const name = [tag.offsetLeft, tag.offsetTop, tag.offsetLeft + tag.offsetWidth, tag.offsetTop + tag.offsetHeight];
     let best = null;
     for (let t = 0; t < 400; t++) {
       const order = shuffle(P.map((_, i) => i)), used = new Set(), boxes = [], plan = [];
@@ -111,12 +114,13 @@
           if (used.has(i)) continue;
           const [x, y] = P[i];
           for (const side of shuffle(['right', 'left', 'top', 'bottom'])) {
-            const box = side === 'right' ? [x + 10, y - h / 2, x + 10 + w, y + h / 2]
-              : side === 'left' ? [x - 10 - w, y - h / 2, x - 10, y + h / 2]
-              : side === 'top' ? [x - w / 2, y - 10 - h, x + w / 2, y - 10]
-              : [x - w / 2, y + 10, x + w / 2, y + 10 + h];
+            const box = side === 'right' ? [x + GAP, y - h / 2, x + GAP + w, y + h / 2]
+              : side === 'left' ? [x - GAP - w, y - h / 2, x - GAP, y + h / 2]
+              : side === 'top' ? [x - w / 2, y - GAP - h, x + w / 2, y - GAP]
+              : [x - w / 2, y + GAP, x + w / 2, y + GAP + h];
             if (box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H) continue;
-            const dot = [x - 12, y - 12, x + 12, y + 12];
+            const dot = [x - 14, y - 14, x + 14, y + 14];
+            if (hit(box, name, 4) || hit(dot, name, 2)) continue;
             if (boxes.some(b => hit(box, b, 6) || hit(dot, b, 4))) continue;
             used.add(i); boxes.push(box, dot); plan.push([i, side]);
             cost += P.filter(([a, b], j) => j !== i && hit([a, b, a, b], box, 5)).length * 3;
@@ -279,17 +283,30 @@
     const [x, y] = home(q);
     return [x + Math.cos(clock * q.s + q.a) * 4, y + Math.sin(clock * q.s * 0.8 + q.a) * 4];
   };
-  // A four-pointed star with a soft glow
-  function sparkle(x, y, r) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, r * 2);
-    glow.addColorStop(0, 'rgba(255,226,209,.55)'); glow.addColorStop(1, 'rgba(255,226,209,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 6.29); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath();
+  // A named node: a glowing ring with a four-pointed star inside
+  function beacon(x, y, r, on) {
+    const c = on ? '255,228,92' : CYAN, glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.4);
+    glow.addColorStop(0, `rgba(${c},.42)`); glow.addColorStop(1, `rgba(${c},0)`);
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = on ? '#ffe45c' : '#0f1d48'; ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = on ? '#0b1433' : '#fff'; r *= 0.72; ctx.beginPath();
     for (let k = 0; k < 8; k++) {
       const a = k * Math.PI / 4, d = k % 2 ? r * 0.32 : r;
       ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
     }
     ctx.fill();
+  }
+  // The scanner that locks onto the chosen node: turning arcs and four ticks
+  function reticle(x, y) {
+    ctx.strokeStyle = '#ffe45c';
+    for (let k = 0; k < 3; k++) {
+      const a = clock * 1.6 + k * 2.094;
+      ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, 21, a, a + 1.15); ctx.stroke();
+    }
+    ctx.lineWidth = 1.2; ctx.beginPath();
+    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + u * 14, y + v * 14); ctx.lineTo(x + u * 18, y + v * 18); }
+    ctx.stroke();
   }
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
@@ -305,15 +322,17 @@
       if (!part) return;
       const t = probs ? Math.max(0, Math.min(1, ((moving ? glow[k] : probs[k]) - 0.45) / 0.45)) : 0;
       const lit = !cone || Math.min(cone.get(i) ?? 9, cone.get(j) ?? 9) < p;
-      ctx.strokeStyle = `rgba(${mix([92, 100, 176], [255, 199, 179], t)},${lit ? 1 : 0.35})`;
-      ctx.lineWidth = k === hover ? 5 : 1.2 + t * 2;
       ctx.beginPath(); ctx.moveTo(...P[from]);
-      ctx.lineTo(P[from][0] + (P[to][0] - P[from][0]) * part, P[from][1] + (P[to][1] - P[from][1]) * part); ctx.stroke();
+      ctx.lineTo(P[from][0] + (P[to][0] - P[from][0]) * part, P[from][1] + (P[to][1] - P[from][1]) * part);
+      // A wide faint line under a thin bright one makes likely cuts glow
+      if (t > 0.1 && lit) { ctx.strokeStyle = `rgba(${CYAN},${t * 0.2})`; ctx.lineWidth = 4 + t * 5; ctx.stroke(); }
+      ctx.strokeStyle = k === hover ? '#ffe45c' : `rgba(${mix(DIM, CYAN, t)},${lit ? 1 : 0.35})`;
+      ctx.lineWidth = k === hover ? 4 : 1.1 + t * 1.3; ctx.stroke();
     });
     // Edges that have just disappeared shrink towards their middle; the tips of new ones shine
     for (const { a, b, glow: g, t } of ghosts) {
       const u = t / 2, at = f => [P[a][0] + (P[b][0] - P[a][0]) * f, P[a][1] + (P[b][1] - P[a][1]) * f];
-      ctx.strokeStyle = `rgba(${mix([92, 100, 176], [255, 199, 179], Math.max(0, Math.min(1, (g - 0.45) / 0.45)))},${(1 - t) * (cone ? 0.35 : 1)})`;
+      ctx.strokeStyle = `rgba(${mix(DIM, CYAN, Math.max(0, Math.min(1, (g - 0.45) / 0.45)))},${(1 - t) * (cone ? 0.35 : 1)})`;
       ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(...at(u)); ctx.lineTo(...at(1 - u)); ctx.stroke();
     }
     graph.edges.forEach(([i, j], k) => {
@@ -326,19 +345,20 @@
     if (!cone) for (const q of pulses) {
       const [ax, ay] = P[q.from], [bx, by] = P[q.to], u = Math.max(0, q.t - 0.3);
       const x = ax + (bx - ax) * q.t, y = ay + (by - ay) * q.t;
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,228,92,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(ax + (bx - ax) * u, ay + (by - ay) * u); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#fff6c4'; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 6.29); ctx.fill();
     }
     P.forEach(([x, y], i) => {
       const grown = Math.max(0, Math.min(1, (age - born[i]) / 0.35));
       if (!grown) return;
       const end = cone && cone.get(i) === 0;
       ctx.globalAlpha = !cone || cone.has(i) ? 1 : 0.3;
-      ctx.fillStyle = end ? '#ffffff' : '#f9bfcb';
-      ctx.beginPath(); ctx.arc(x, y, end ? 7 : 4.2 * grown, 0, 6.29); ctx.fill();
+      ctx.fillStyle = end ? '#ffe45c' : cone && cone.has(i) ? '#6fe8f8' : flash[i] ? `rgb(${mix([15, 29, 72], CYAN, flash[i])})` : '#0f1d48';
+      ctx.strokeStyle = end ? '#ffe45c' : '#6fe8f8'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, end ? 6.5 : 4.2 * grown, 0, 6.29); ctx.fill(); ctx.stroke();
       if (flash[i] && !cone) {
-        ctx.strokeStyle = `rgba(255,226,209,${flash[i] * 0.7})`; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = `rgba(${CYAN},${flash[i] * 0.8})`; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, y, 5 + (1 - flash[i]) * 13, 0, 6.29); ctx.stroke();
       }
     });
@@ -347,9 +367,12 @@
       if (s.a.hidden) continue;
       const [x, y] = P[s.node];
       const grown = Math.max(0, Math.min(1, (age - born[s.node]) / 0.5));
-      if (grown) sparkle(x, y, grown * (s === lit ? 15 : 10.5 + Math.sin(clock * 2 + s.node) * 1.6 + flash[s.node] * 3));
+      ctx.globalAlpha = !cone || cone.has(s.node) ? 1 : 0.35;
+      if (grown) beacon(x, y, grown * (RING + Math.sin(clock * 2 + s.node) * 0.7 + flash[s.node] * 2), s === lit);
+      if (s === lit && grown === 1) reticle(x, y);
       s.a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     }
+    ctx.globalAlpha = 1;
   }
 
   /* Chart of the expected cut over the last time steps */
@@ -366,12 +389,12 @@
     const shift = moving && trend.length > 1 ? 1 - Math.min(1, Math.max(0, (age - slideAt) / 0.6)) : 0;
     const y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
     const x = i => right - (trend.length - 1 - i - shift) * dx;
-    cx.font = '11px Figtree, system-ui, sans-serif'; cx.fillStyle = '#d7d6f0'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+    cx.font = '500 11px "Chakra Petch", sans-serif'; cx.fillStyle = '#c9d6f0'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
     cx.fillText(hi.toFixed(1), CW, top); cx.fillText(lo.toFixed(1), CW, bottom);
-    cx.strokeStyle = '#353d75'; cx.lineWidth = 1;
+    cx.strokeStyle = '#2c4479'; cx.lineWidth = 1;
     for (const h of [top, bottom]) { cx.beginPath(); cx.moveTo(0, h); cx.lineTo(right, h); cx.stroke(); }
     cx.save(); cx.beginPath(); cx.rect(0, 0, right + 6, CH); cx.clip();
-    cx.strokeStyle = '#ffc7b3'; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
+    cx.strokeStyle = '#6fe8f8'; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
     trend.forEach((v, i) => cx.lineTo(x(i), y(v))); cx.stroke();
     // While the line slides, the bright end travels along the newest piece
     const n = trend.length - 1, from = trend[Math.max(0, n - 1)];

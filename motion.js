@@ -5,13 +5,13 @@
   const still = () => root.classList.contains('still');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Sky: twinkling stars at three distances, and a shooting star now and then */
+  /* Sky: twinkling stars at three distances, faint links between near neighbours, and a shooting star now and then */
   const sky = document.createElement('canvas'), ctx = sky.getContext('2d');
   sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true');
   document.body.prepend(sky); root.classList.add('has-sky');
   let W = 0, H = 0, stars = [], comets = [], t = 0, last = 0, raf = 0, next = 2.5;
   let mx = 0, my = 0, px = 0, py = 0;
-  const TINT = ['#ffffff', '#ffffff', '#c9d4ff', '#ffd9c9'];
+  const TINT = ['#ffffff', '#ffffff', '#b5ecff', '#ffd9c9'], REACH = 130;
   function size() {
     const k = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
     // Phones resize when the address bar hides: keep the same stars unless the width changes
@@ -30,7 +30,19 @@
       const x = wrap(s.x * W + px * s.z * 90, W), y = wrap(s.y * H + py * s.z * 90 - (still() ? 0 : scrollY * s.z), H);
       ctx.globalAlpha = s.o * (.62 + .38 * Math.sin(t * s.f + s.a));
       ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.29); ctx.fill();
+      s.px = x; s.py = y;
     }
+    // Only stars at the same middle distance are linked, so links never stretch while scrolling
+    ctx.strokeStyle = '#6fe8f8'; ctx.lineWidth = 1;
+    const mid = stars.filter(s => s.z === .1);
+    mid.forEach((a, i) => {
+      for (let j = i + 1; j < mid.length; j++) {
+        const b = mid[j], d = Math.hypot(a.px - b.px, a.py - b.py);
+        if (d > REACH) continue;
+        ctx.globalAlpha = .16 * (1 - d / REACH);
+        ctx.beginPath(); ctx.moveTo(a.px, a.py); ctx.lineTo(b.px, b.py); ctx.stroke();
+      }
+    });
     ctx.lineCap = 'round';
     for (const c of comets) {
       const f = c.age / c.life, x = c.x + c.vx * c.age, y = c.y + c.vy * c.age, tail = Math.min(c.age, .28);
