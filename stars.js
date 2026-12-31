@@ -21,7 +21,7 @@ const STARS = [
     ['Qmes', 'Qmes recommends an encoding circuit for quantum kernel methods.']] },
   { to: 'projects', name: 'Personal projects', facts: [
     ['Qsun Online', 'You can run Qsun, my quantum virtual machine, in your browser.'],
-    ['Scientific sleuth', 'I made an interactive course on checking published research.'],
+    ['Scientific sleuth', 'I made an interactive course on checking quantum computing and AI research.'],
     ['Agent simulations', 'I built six multi-agent simulations that run live in the browser.'],
     ['Conan card game', 'I made an unofficial beginner’s guide to the Detective Conan Card Game.']] },
   { to: 'talks', name: 'Talks', facts: [
