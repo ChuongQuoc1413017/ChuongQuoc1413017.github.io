@@ -75,6 +75,21 @@ const QAOA = (() => {
     };
   }
 
+  // Cost of simulating every edge at depth 3, or Infinity as soon as it passes the limit
+  function work(adj, edges, limit) {
+    const mark = new Int32Array(adj.length).fill(-1), list = new Int32Array(adj.length);
+    let total = 0;
+    for (let k = 0; k < edges.length; k++) {
+      let from = 0, size = 2;
+      list[0] = edges[k][0]; list[1] = edges[k][1]; mark[list[0]] = mark[list[1]] = k;
+      for (let d = 0; d < 3; d++) for (const end = size; from < end; from++)
+        for (const b of adj[list[from]]) if (mark[b] !== k) { mark[b] = k; list[size++] = b; }
+      total += 2 ** size;
+      if (total > limit) return Infinity;
+    }
+    return total;
+  }
+
   // Random connected graph scattered inside an ellipse, linking nearby nodes, kept only if depth 3 is quick to simulate
   function randomGraph(n, m) {
     for (let tries = 0; ; tries++) {
@@ -85,7 +100,7 @@ const QAOA = (() => {
         for (let k = 0; k < 60 && !ok; k++) {
           const x = Math.random() * 1.3, y = Math.random();
           if (((x - 0.65) / 0.65) ** 2 + ((y - 0.5) / 0.5) ** 2 > 1) continue;
-          if (pts.every(q => Math.hypot(q.x - x, q.y - y) > gap)) { pts.push({ x, y }); ok = true; }
+          if (pts.every(q => (q.x - x) ** 2 + (q.y - y) ** 2 > gap * gap)) { pts.push({ x, y }); ok = true; }
         }
         if (!ok) gap *= 0.96;
       }
@@ -101,8 +116,7 @@ const QAOA = (() => {
       }
       for (const [i, j] of rest) if (edges.length < m && deg[i] < 4 && deg[j] < 4) add(i, j);
       const adj = neighbours(n, edges);
-      const work = edges.reduce((s, e) => s + 2 ** cone(adj, e, 3).size, 0);
-      if (work < 3e6 * (1 + tries / 100)) return { pts, edges, adj };
+      if (edges.length === m && work(adj, edges, 3e6 * (1 + tries / 100)) < Infinity) return { pts, edges, adj };
     }
   }
 
@@ -121,8 +135,7 @@ const QAOA = (() => {
           return Math.hypot(q.x - a.x - t * (b.x - a.x), q.y - a.y - t * (b.y - a.y)) > 0.035;
         });
     };
-    const work = (near, list) => list.reduce((s, e) => s + 2 ** cone(near, e, 3).size, 0);
-    const limit = Math.max(3.5e6, work(adj, edges));          // a costly graph may still change, but not get costlier
+    const limit = Math.max(3.5e6, work(adj, edges, Infinity));          // a costly graph may still change, but not get costlier
     for (let tries = 0; tries < 3000; tries++) {
       const k = any(edges.length), i = any(n), j = any(n), [u, v] = edges[k];
       const deg = x => adj[x].length - (x === u || x === v);
@@ -130,7 +143,7 @@ const QAOA = (() => {
       if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) > 0.34 || !clear(i, j, k) || !allowed(i, j)) continue;
       const next = edges.map((e, x) => x === k ? [i, j] : e), near = neighbours(n, next);
       if (cone(near, next[0], n).size < n) continue;
-      if (work(near, next) > limit) continue;
+      if (work(near, next, limit) === Infinity) continue;
       return { graph: { pts, edges: next, adj: near }, k, gone: [u, v] };
     }
     return null;

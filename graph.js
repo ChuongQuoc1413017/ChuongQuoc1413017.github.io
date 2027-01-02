@@ -15,7 +15,7 @@
     3: { g: [0.42, 0.80, 0.94], b: [0.61, 0.46, 0.24] }
   };
   const MAX = { g: 1.57, b: 0.78 };
-  const DIM = [66, 92, 160], CYAN = [111, 232, 248], RING = 10, GAP = 15;   // colours of the links; size of a named node and its label gap
+  const DIM = [74, 96, 158], CYAN = [163, 224, 242], RING = 10, GAP = 19;   // colours of the links; size of a named node and its label gap
   let p = 1, ang = START[1], graph, probs = null, hover = null;
   let W = 0, H = 0, moving = !reduce, visible = true, raf = 0, clock = 0, last = 0, search = 0;
   // Glow follows the probabilities smoothly; age and born grow a new graph outwards from one star
@@ -23,7 +23,7 @@
   const BIRTH = 0.2;
   // Time evolution: every STEP seconds SWAPS edges are replaced, and QAOA is solved again
   const STEP = 2.2, SWAPS = 2, KEEP = 40;
-  let since = Array(M).fill(-99), ghosts = [], nextStep = 0, heldAt = 0, steps = 0, trend = [], fresh = true, slideAt = -99;
+  let since = Array(M).fill(-99), ghosts = [], nextStep = 0, heldAt = 0, steps = 0, trendUntil = 0, trend = [], fresh = true, slideAt = -99;
 
   /* Solver: a worker where possible, otherwise on the page (e.g. opened as a local file) */
   let worker = null, local = null, seq = 0;
@@ -60,6 +60,7 @@
 
   // History for the small chart: a new point per time step; changing the angles moves the latest point
   function record() {
+    trendUntil = age + 1.5;
     const c = sum(probs);
     if (fresh || !trend.length) { trend.push(c); if (trend.length > KEEP + 1) trend.shift(); slideAt = age; fresh = false; }
     else trend[trend.length - 1] = c;
@@ -77,6 +78,7 @@
   }
   // Named stars: real links that follow their node
   const starBox = $('stars');
+  starBox.style.setProperty('--gap', GAP + 'px');              // the styles draw names exactly where placeStars expects them
   let stars = [], lit = null, labels = [];
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   function makeStars() {
@@ -104,30 +106,37 @@
     const hit = (a, b, gap) => a[0] < b[2] + gap && b[0] < a[2] + gap && a[1] < b[3] + gap && b[1] < a[3] + gap;
     const tag = document.querySelector('.map__name');
     const name = [tag.offsetLeft, tag.offsetTop, tag.offsetLeft + tag.offsetWidth, tag.offsetTop + tag.offsetHeight];
+    // Every possible place for a name, with what it would hide, is worked out once; then many random combinations are compared
+    const SIDES = ['right', 'left', 'top', 'bottom'], seen = new Map();
+    const marks = graph.edges.flatMap(([a, b], e) => [0.2, 0.35, 0.5, 0.65, 0.8].map(f => [P[a][0] + (P[b][0] - P[a][0]) * f, P[a][1] + (P[b][1] - P[a][1]) * f, e]));
+    const spot = (k, i, side) => {
+      const key = (k * N + i) * 4 + side;
+      if (seen.has(key)) return seen.get(key);
+      const [w, h] = sizes[k], [x, y] = P[i], dot = [x - 17, y - 17, x + 17, y + 17];
+      const box = [[x + GAP, y - h / 2], [x - GAP - w, y - h / 2], [x - w / 2, y - GAP - h], [x - w / 2, y + GAP]][side];
+      box.push(box[0] + w, box[1] + h);
+      let r = null;
+      if (box[0] >= 0 && box[1] >= 0 && box[2] <= W && box[3] <= H && !hit(box, name, 6) && !hit(dot, name, 3)) {
+        const nodes = P.filter(([a, b], j) => j !== i && hit([a, b, a, b], box, 5)).length;
+        const edges = new Set(marks.filter(([a, b]) => hit([a, b, a, b], box, 0)).map(m => m[2])).size;
+        r = { box, dot, cost: nodes * 3 + edges };
+      }
+      seen.set(key, r);
+      return r;
+    };
     let best = null;
-    for (let t = 0; t < 400; t++) {
-      const order = shuffle(P.map((_, i) => i)), used = new Set(), boxes = [], plan = [];
+    const order = P.map((_, i) => i), turn = [0, 1, 2, 3];
+    for (let t = 0; t < 400 || (best.cost >= 1000 && t < 6000); t++) {      // longer only while some name finds no room
+      const used = new Set(), boxes = [], plan = [];
       let cost = 0;
+      shuffle(order);
       stars.forEach((_, k) => {
-        const [w, h] = sizes[k];
         for (const i of order) {
           if (used.has(i)) continue;
-          const [x, y] = P[i];
-          for (const side of shuffle(['right', 'left', 'top', 'bottom'])) {
-            const box = side === 'right' ? [x + GAP, y - h / 2, x + GAP + w, y + h / 2]
-              : side === 'left' ? [x - GAP - w, y - h / 2, x - GAP, y + h / 2]
-              : side === 'top' ? [x - w / 2, y - GAP - h, x + w / 2, y - GAP]
-              : [x - w / 2, y + GAP, x + w / 2, y + GAP + h];
-            if (box[0] < 0 || box[1] < 0 || box[2] > W || box[3] > H) continue;
-            const dot = [x - 14, y - 14, x + 14, y + 14];
-            if (hit(box, name, 4) || hit(dot, name, 2)) continue;
-            if (boxes.some(b => hit(box, b, 6) || hit(dot, b, 4))) continue;
-            used.add(i); boxes.push(box, dot); plan.push([i, side]);
-            cost += P.filter(([a, b], j) => j !== i && hit([a, b, a, b], box, 5)).length * 3;
-            cost += graph.edges.filter(([a, b]) => [0.2, 0.35, 0.5, 0.65, 0.8].some(f => {
-              const ex = P[a][0] + (P[b][0] - P[a][0]) * f, ey = P[a][1] + (P[b][1] - P[a][1]) * f;
-              return hit([ex, ey, ex, ey], box, 0);
-            })).length;
+          for (const side of shuffle(turn)) {
+            const s = spot(k, i, side);
+            if (!s || boxes.some(b => hit(s.box, b, 9) || hit(s.dot, b, 6))) continue;
+            used.add(i); boxes.push(s.box, s.dot); plan.push([i, SIDES[side]]); cost += s.cost;
             return;
           }
         }
@@ -169,7 +178,24 @@
     });
   }
   const copyOf = a => ({ g: [...a.g], b: [...a.b] });
-  function setDepth(d) { stopSearch(); p = d; ang = copyOf(START[d]); probs = null; buildSliders(); refresh(); }
+  function setDepth(d) { stopSearch(); p = d; ang = copyOf(START[d]); probs = null; buildSliders(); drawCircuit(); refresh(); }
+
+  // The QAOA circuit at this depth, on three of the qubits: H on each, then p rounds of cost and mixer gates
+  function drawCircuit() {
+    const Y = [20, 62, 104], start = 102, room = 300 / p, sub = i => p > 1 ? SUB[i] : '';
+    const box = (x, y, t, c) => `<g class="${c}"><rect x="${x - 15}" y="${y - 14}" width="30" height="28" rx="9"/><text x="${x}" y="${y + 5}">${t}</text></g>`;
+    let s = Y.map(y => `<path class="wire" d="M34 ${y}H446"/><text class="ket" x="14" y="${y + 5}">|0⟩</text>${box(66, y, 'H', 'gate')}`).join('');
+    for (let l = 0; l < p; l++) {
+      const x = start + room * l + Math.min(18, room * 0.17), step = Math.min(78, room * 0.33), m = x + step + Math.min(84, room * 0.37);
+      [[0, 1, x], [1, 2, x + step]].forEach(([a, b, c]) => {
+        s += `<g class="zz"><path d="M${c} ${Y[a]}V${Y[b]}"/><circle cx="${c}" cy="${Y[a]}" r="3.6"/><circle cx="${c}" cy="${Y[b]}" r="3.6"/><rect x="${c - 11}" y="${(Y[a] + Y[b]) / 2 - 9}" width="22" height="18" rx="9"/><text x="${c}" y="${(Y[a] + Y[b]) / 2 + 4}">γ${sub(l)}</text></g>`;
+      });
+      s += Y.map(y => box(m, y, 'β' + sub(l), 'gate mixer')).join('');
+    }
+    s += Y.map(y => `<g class="gate"><rect x="415" y="${y - 14}" width="30" height="28" rx="9"/><path d="M422 ${y + 5}a8 8 0 0 1 16 0M430 ${y + 5}l5.5 -9"/></g>`).join('');
+    $('circuit').innerHTML = s;
+    $('circuit-note').textContent = `The QAOA circuit at depth ${p}, shown on 3 of its ${N} qubits`;
+  }
 
   function stopSearch() { search++; bestBtn.textContent = 'Find best angles'; }
 
@@ -199,7 +225,7 @@
     stopSearch();
     graph = QAOA.randomGraph(N, M);
     graph.pts.forEach(q => { q.a = Math.random() * 6.28; q.s = 0.5 + Math.random() * 0.5; });
-    hover = null; probs = null; steps = 0; trend = []; fresh = true; load(); makeStars(); grow(); refresh();
+    hover = null; probs = null; steps = 0; trend = []; fresh = true; load(); makeStars(); grow(); draw(); refresh();
   }
 
   // Nodes appear in order of their distance from one named star, as a light cone spreads
@@ -212,7 +238,7 @@
         if (j >= 0 && born[j] === Infinity) { born[j] = born[i] + BIRTH; q.push(j); }
       });
     }
-    age = moving ? 0 : 99; glow.fill(0); flash.fill(0); pulses = []; nextPulse = Math.max(...born) + 0.8;
+    age = moving ? 0 : 99; trendUntil = age + 1.5; glow.fill(0); flash.fill(0); pulses = []; nextPulse = Math.max(...born) + 0.8;
     since.fill(-99); ghosts = []; slideAt = -99; nextStep = Math.max(...born) + 2.5;
     stars.forEach(s => {
       if (moving) s.label.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: born[s.node] * 1000 + 250, fill: 'backwards' });
@@ -269,7 +295,7 @@
   /* Drawing */
   function size() {
     const r = canvas.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
+    W = r.width; H = r.height; trendUntil = age + 1.5;
     canvas.width = Math.round(W * k); canvas.height = Math.round(H * k);
     ctx.setTransform(k, 0, 0, k, 0, 0);
     const c = chart.getBoundingClientRect(); CW = c.width; CH = c.height;
@@ -283,39 +309,65 @@
     const [x, y] = home(q);
     return [x + Math.cos(clock * q.s + q.a) * 4, y + Math.sin(clock * q.s * 0.8 + q.a) * 4];
   };
+  // The glow around named nodes, drawn once in each colour
+  const halo = c => {
+    const s = document.createElement('canvas'), h = s.getContext('2d'); s.width = s.height = 96;
+    const g = h.createRadialGradient(48, 48, 16, 48, 48, 48);
+    g.addColorStop(0, `rgba(${c},.3)`); g.addColorStop(1, `rgba(${c},0)`);
+    h.fillStyle = g; h.fillRect(0, 0, 96, 96); return s;
+  };
+  const HALO = [halo(CYAN), halo('255,227,163')];
   // A named node: a glowing ring with a four-pointed star inside
   function beacon(x, y, r, on) {
-    const c = on ? '255,228,92' : CYAN, glow = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.4);
-    glow.addColorStop(0, `rgba(${c},.42)`); glow.addColorStop(1, `rgba(${c},0)`);
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 2.4, 0, 6.29); ctx.fill();
-    ctx.fillStyle = on ? '#ffe45c' : '#0f1d48'; ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 1.8;
+    const c = on ? '255,227,163' : CYAN;
+    ctx.drawImage(HALO[on ? 1 : 0], x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+    ctx.fillStyle = on ? '#ffe3a3' : '#1a2858'; ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.fill(); ctx.stroke();
     ctx.fillStyle = on ? '#0b1433' : '#fff'; r *= 0.72; ctx.beginPath();
     for (let k = 0; k < 8; k++) {
-      const a = k * Math.PI / 4, d = k % 2 ? r * 0.32 : r;
+      const a = k * Math.PI / 4, d = k % 2 ? r * 0.42 : r;
       ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
     }
     ctx.fill();
   }
-  // The scanner that locks onto the chosen node: turning arcs and four ticks
+  // Waves spreading from two named stars; where they cross, they interfere
+  function waves(P) {
+    const from = lit ? [lit] : stars.filter(s => !s.a.hidden).slice(0, 2), gap = 26, reach = Math.min(W, H) * 0.62;
+    ctx.lineWidth = 1;
+    for (const s of from) {
+      if (age < born[s.node]) continue;
+      const [x, y] = P[s.node];
+      for (let r = (clock * 11) % gap + 12; r < reach; r += gap) {
+        ctx.strokeStyle = `rgba(${CYAN},${0.15 * (1 - r / reach)})`;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, 6.29); ctx.stroke();
+      }
+    }
+  }
+  // A small electron circling a named node on a tilted orbit
+  function orbit(x, y, k, on) {
+    const tilt = k * 2.4, t = clock * 1.5 + k * 1.7, u = Math.cos(t) * 18, v = Math.sin(t) * 6.5;
+    ctx.strokeStyle = on ? 'rgba(255,227,163,.6)' : `rgba(${CYAN},.42)`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(x, y, 18, 6.5, tilt, 0, 6.29); ctx.stroke();
+    ctx.fillStyle = on ? '#ffe3a3' : '#fff'; ctx.beginPath();
+    ctx.arc(x + u * Math.cos(tilt) - v * Math.sin(tilt), y + u * Math.sin(tilt) + v * Math.cos(tilt), 1.9, 0, 6.29); ctx.fill();
+  }
+  // The scanner that circles the chosen node: three turning arcs
   function reticle(x, y) {
-    ctx.strokeStyle = '#ffe45c';
+    ctx.strokeStyle = 'rgba(255,227,163,.85)'; ctx.lineCap = 'round';
     for (let k = 0; k < 3; k++) {
       const a = clock * 1.6 + k * 2.094;
-      ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y, 21, a, a + 1.15); ctx.stroke();
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 23, a, a + 1.15); ctx.stroke();
     }
-    ctx.lineWidth = 1.2; ctx.beginPath();
-    for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + u * 14, y + v * 14); ctx.lineTo(x + u * 18, y + v * 18); }
-    ctx.stroke();
   }
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 
   function draw() {
     if (!graph) return;
-    drawTrend();
+    if (!moving || age < trendUntil) drawTrend();             // the small chart only while it moves
     const P = graph.pts.map(pos);
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H); ctx.lineCap = 'round';
     const cone = hover !== null && coneOf(hover);
+    if (!cone) waves(P);
     graph.edges.forEach(([i, j], k) => {
       const from = born[i] <= born[j] ? i : j, to = from === i ? j : i;
       const part = Math.max(0, Math.min(1, (age - born[from]) / (BIRTH * 1.6), (age - since[k]) / 0.9));
@@ -325,8 +377,8 @@
       ctx.beginPath(); ctx.moveTo(...P[from]);
       ctx.lineTo(P[from][0] + (P[to][0] - P[from][0]) * part, P[from][1] + (P[to][1] - P[from][1]) * part);
       // A wide faint line under a thin bright one makes likely cuts glow
-      if (t > 0.1 && lit) { ctx.strokeStyle = `rgba(${CYAN},${t * 0.2})`; ctx.lineWidth = 4 + t * 5; ctx.stroke(); }
-      ctx.strokeStyle = k === hover ? '#ffe45c' : `rgba(${mix(DIM, CYAN, t)},${lit ? 1 : 0.35})`;
+      if (t > 0.1 && lit) { ctx.strokeStyle = `rgba(${CYAN},${t * 0.13})`; ctx.lineWidth = 6 + t * 7; ctx.stroke(); }
+      ctx.strokeStyle = k === hover ? '#ffe3a3' : `rgba(${mix(DIM, CYAN, t)},${lit ? 1 : 0.35})`;
       ctx.lineWidth = k === hover ? 4 : 1.1 + t * 1.3; ctx.stroke();
     });
     // Edges that have just disappeared shrink towards their middle; the tips of new ones shine
@@ -345,18 +397,22 @@
     if (!cone) for (const q of pulses) {
       const [ax, ay] = P[q.from], [bx, by] = P[q.to], u = Math.max(0, q.t - 0.3);
       const x = ax + (bx - ax) * q.t, y = ay + (by - ay) * q.t;
-      ctx.strokeStyle = 'rgba(255,228,92,.6)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,227,163,.55)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(ax + (bx - ax) * u, ay + (by - ay) * u); ctx.lineTo(x, y); ctx.stroke();
-      ctx.fillStyle = '#fff6c4'; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#fff4d9'; ctx.beginPath(); ctx.arc(x, y, 2.8, 0, 6.29); ctx.fill();
     }
     P.forEach(([x, y], i) => {
       const grown = Math.max(0, Math.min(1, (age - born[i]) / 0.35));
       if (!grown) return;
       const end = cone && cone.get(i) === 0;
       ctx.globalAlpha = !cone || cone.has(i) ? 1 : 0.3;
-      ctx.fillStyle = end ? '#ffe45c' : cone && cone.has(i) ? '#6fe8f8' : flash[i] ? `rgb(${mix([15, 29, 72], CYAN, flash[i])})` : '#0f1d48';
-      ctx.strokeStyle = end ? '#ffe45c' : '#6fe8f8'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(x, y, end ? 6.5 : 4.2 * grown, 0, 6.29); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = end ? '#ffe3a3' : cone && cone.has(i) ? '#a3e0f2' : flash[i] ? `rgb(${mix([26, 40, 88], CYAN, flash[i])})` : '#1a2858';
+      ctx.strokeStyle = end ? '#ffe3a3' : '#a3e0f2'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, end ? 6.5 : 5 * grown, 0, 6.29); ctx.fill(); ctx.stroke();
+      if (!end && grown === 1 && !(cone && cone.has(i))) {       // the phase of each qubit, like a clock hand
+        const a = clock * (0.8 + graph.pts[i].s) + graph.pts[i].a;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 3.6, y + Math.sin(a) * 3.6); ctx.stroke();
+      }
       if (flash[i] && !cone) {
         ctx.strokeStyle = `rgba(${CYAN},${flash[i] * 0.8})`; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, y, 5 + (1 - flash[i]) * 13, 0, 6.29); ctx.stroke();
@@ -369,6 +425,7 @@
       const grown = Math.max(0, Math.min(1, (age - born[s.node]) / 0.5));
       ctx.globalAlpha = !cone || cone.has(s.node) ? 1 : 0.35;
       if (grown) beacon(x, y, grown * (RING + Math.sin(clock * 2 + s.node) * 0.7 + flash[s.node] * 2), s === lit);
+      if (grown === 1) orbit(x, y, stars.indexOf(s), s === lit);
       if (s === lit && grown === 1) reticle(x, y);
       s.a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
     }
@@ -389,12 +446,12 @@
     const shift = moving && trend.length > 1 ? 1 - Math.min(1, Math.max(0, (age - slideAt) / 0.6)) : 0;
     const y = v => bottom - (v - lo) / (hi - lo) * (bottom - top);
     const x = i => right - (trend.length - 1 - i - shift) * dx;
-    cx.font = '500 11px "Chakra Petch", sans-serif'; cx.fillStyle = '#c9d6f0'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
+    cx.font = '500 11px Quicksand, sans-serif'; cx.fillStyle = '#c9d6f0'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
     cx.fillText(hi.toFixed(1), CW, top); cx.fillText(lo.toFixed(1), CW, bottom);
     cx.strokeStyle = '#2c4479'; cx.lineWidth = 1;
     for (const h of [top, bottom]) { cx.beginPath(); cx.moveTo(0, h); cx.lineTo(right, h); cx.stroke(); }
     cx.save(); cx.beginPath(); cx.rect(0, 0, right + 6, CH); cx.clip();
-    cx.strokeStyle = '#6fe8f8'; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
+    cx.strokeStyle = '#a3e0f2'; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
     trend.forEach((v, i) => cx.lineTo(x(i), y(v))); cx.stroke();
     // While the line slides, the bright end travels along the newest piece
     const n = trend.length - 1, from = trend[Math.max(0, n - 1)];
@@ -443,5 +500,5 @@
 
   const picked = document.querySelector('input[name=depth]:checked');
   p = picked ? +picked.value : 1; ang = copyOf(START[p]);
-  buildSliders(); size(); newGraph(); label(); play();
+  buildSliders(); drawCircuit(); size(); newGraph(); label(); play();
 })();
