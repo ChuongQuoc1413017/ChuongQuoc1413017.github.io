@@ -60,6 +60,17 @@ test('the page in a browser', { skip: !chrome || typeof WebSocket === 'undefined
     await page.close();
   });
 
+  // Titles without a constellation below them once stretched, and their bar with them, to the height of the section
+  for (const w of [390, 1440]) await t.test(`both brackets of every section title are as tall as its text at ${w} px`, async () => {
+    const page = await open(w, 900);
+    const r = await page.run(() => [...document.querySelectorAll('h2')].filter(h => {
+      const text = document.createRange(); text.selectNodeContents(h);
+      const tall = text.getBoundingClientRect().height, bars = ['::before', '::after'].map(b => parseFloat(getComputedStyle(h, b).height));
+      return bars.some(b => Math.abs(b - tall) > 12) || h.getBoundingClientRect().right + 20 > innerWidth;
+    }).map(h => h.textContent));
+    assert.deepEqual(r, []); await page.close();
+  });
+
   await t.test('controls survive impatient use, and pausing stops everything', async () => {
     const page = await open(1440, 900);
     const r = await page.run(async () => {
